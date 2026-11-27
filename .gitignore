@@ -11,3 +11,7 @@ data/
 *.yaml
 *.png
 *.html
+
+# Track the project experiment configs while keeping other YAML files ignored.
+!tools/cfgs/waymo/mtr+20_percent_data.yaml
+!tools/cfgs/waymo/mrt+100_percent_data.yaml

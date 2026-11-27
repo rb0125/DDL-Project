@@ -130,6 +130,9 @@ def decode_map_features_from_proto(map_features):
 
             map_infos['speed_bump'].append(cur_info)
 
+        elif cur_data.HasField('driveway'):
+            # The existing MTR map representation has no driveway category.
+            continue
         else:
             print(cur_data)
             raise ValueError
@@ -173,7 +176,8 @@ def process_waymo_data_with_scenario_proto(data_file, output_path=None):
     for cnt, data in enumerate(dataset):
         info = {}
         scenario = scenario_pb2.Scenario()
-        scenario.ParseFromString(bytearray(data.numpy()))
+        # TensorFlow returns bytes; protobuf parsers may reject bytearray.
+        scenario.ParseFromString(data.numpy())
 
         info['scenario_id'] = scenario.scenario_id
         info['timestamps_seconds'] = list(scenario.timestamps_seconds)  # list of int of shape (91)

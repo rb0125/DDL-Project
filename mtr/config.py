@@ -89,3 +89,13 @@ def cfg_from_yaml_file(cfg_file, config):
 cfg = EasyDict()
 cfg.ROOT_DIR = (Path(__file__).resolve().parent / '../').resolve()
 cfg.LOCAL_RANK = 0
+
+def experiment_group_path(cfg_file):
+    """Keep output paths consistent for absolute and relative cfgs paths."""
+    path = Path(cfg_file).resolve()
+    cfgs_dir = (cfg.ROOT_DIR / 'tools' / 'cfgs').resolve()
+    try:
+        return str(path.parent.relative_to(cfgs_dir)) if path.parent != cfgs_dir else ''
+    except ValueError:
+        # External configs get a stable single directory, not their absolute path.
+        return path.parent.name

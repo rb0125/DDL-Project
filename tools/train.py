@@ -17,8 +17,10 @@ import torch.optim.lr_scheduler as lr_sched
 from tensorboardX import SummaryWriter
 
 from mtr.datasets import build_dataloader
-from mtr.config import cfg, cfg_from_list, cfg_from_yaml_file, log_config_to_file
+from mtr.config import cfg, cfg_from_list, cfg_from_yaml_file, log_config_to_file, experiment_group_path
 from mtr.utils import common_utils
+from mtr.utils.distributed import get_distributed_context
+from mtr.utils.benchmark import TrainingBenchmark
 from mtr.models import model as model_utils
 
 from train_utils.train_utils import train_model
@@ -49,15 +51,19 @@ def parse_config():
     parser.add_argument('--start_epoch', type=int, default=0, help='')
     parser.add_argument('--save_to_file', action='store_true', default=False, help='')
     parser.add_argument('--not_eval_with_train', action='store_true', default=False, help='')
+    parser.add_argument('--skip_final_eval', action='store_true', default=False,
+                        help='skip final evaluation (useful for training smoke tests)')
     parser.add_argument('--logger_iter_interval', type=int, default=50, help='')
     parser.add_argument('--ckpt_save_time_interval', type=int, default=300, help='in terms of seconds')
 
+    parser.add_argument('--benchmark_output', type=str, default=None, help='write benchmark JSON to this path')
+    parser.add_argument('--benchmark_warmup_steps', type=int, default=0, help='steps excluded from benchmark averages')
     parser.add_argument('--add_worker_init_fn', action='store_true', default=False, help='')
     args = parser.parse_args()
 
     cfg_from_yaml_file(args.cfg_file, cfg)
     cfg.TAG = Path(args.cfg_file).stem
-    cfg.EXP_GROUP_PATH = '/'.join(args.cfg_file.split('/')[1:-1])  # remove 'cfgs' and 'xxxx.yaml'
+    cfg.EXP_GROUP_PATH = experiment_group_path(args.cfg_file)
 
     if args.set_cfgs is not None:
         cfg_from_list(args.set_cfgs, cfg)
@@ -121,6 +127,10 @@ def main():
         )
         dist_train = True
 
+    # Pure DDP uses the default group; model-parallel integrations can provide one.
+    dist_context = get_distributed_context()
+    total_gpus = dist_context.dp_world_size
+
     if args.batch_size is None:
         args.batch_size = cfg.OPTIMIZATION.BATCH_SIZE_PER_GPU
     else:
@@ -163,6 +173,7 @@ def main():
         merge_all_iters_to_one_epoch=args.merge_all_iters_to_one_epoch,
         total_epochs=args.epochs,
         add_worker_init_fn=args.add_worker_init_fn,
+        dp_rank=dist_context.dp_rank, dp_world_size=dist_context.dp_world_size,
     )
 
     model = model_utils.MotionTransformer(config=cfg.MODEL)
@@ -172,45 +183,57 @@ def main():
 
     optimizer = build_optimizer(model, cfg.OPTIMIZATION)
 
-    # load checkpoint if it is possible
+    # Resume from completed epochs only; legacy latest_model may be mid-epoch.
     start_epoch = it = 0
-    last_epoch = -1
-
+    resume_checkpoint = None
     if args.pretrained_model is not None:
         model.load_params_from_file(filename=args.pretrained_model, to_cpu=dist_train, logger=logger)
 
     if args.ckpt is not None:
-        it, start_epoch = model.load_params_with_optimizer(args.ckpt, to_cpu=dist_train, optimizer=optimizer,
-                                                           logger=logger)
-        last_epoch = start_epoch + 1
+        resume_checkpoint = args.ckpt
+        if os.path.basename(resume_checkpoint) in ('latest_model.pth', 'best_model.pth'):
+            raise ValueError('Resume requires a completed checkpoint_epoch_*.pth checkpoint')
     else:
-        ckpt_list = glob.glob(str(ckpt_dir / '*.pth'))
-        if len(ckpt_list) > 0:
-            ckpt_list.sort(key=os.path.getmtime)
-            while len(ckpt_list) > 0:
-                basename = os.path.basename(ckpt_list[-1])
-                if basename == 'best_model.pth':
-                    ckpt_list = ckpt_list[:-1]
-                    continue
+        ckpt_list = glob.glob(str(ckpt_dir / 'checkpoint_epoch_*.pth'))
+        ckpt_list.sort(key=os.path.getmtime, reverse=True)
+        for candidate in ckpt_list:
+            try:
+                # Validate before choosing a fallback; all workers share the checkpoint directory.
+                candidate_state = torch.load(candidate, map_location='cpu', weights_only=False)
+                if candidate_state.get('optimizer_state') is None:
+                    raise ValueError('Checkpoint has no optimizer state')
+                resume_checkpoint = candidate
+                break
+            except Exception as exc:
+                logger.warning('Cannot use checkpoint %s: %s', candidate, exc)
 
-                try:
-                    it, start_epoch = model.load_params_with_optimizer(
-                        ckpt_list[-1], to_cpu=dist_train, optimizer=optimizer, logger=logger
-                    )
-                    last_epoch = start_epoch + 1
-                    break
-                except:
-                    ckpt_list = ckpt_list[:-1]
+    if resume_checkpoint is not None:
+        it, start_epoch = model.load_params_with_optimizer(
+            resume_checkpoint, to_cpu=dist_train, optimizer=optimizer, logger=logger
+        )
 
+    # Build the scheduler before restoring its state; optimizer state is restored again
+    # because scheduler construction can change the optimizer's learning rate.
     scheduler = build_scheduler(
         optimizer, train_loader, cfg.OPTIMIZATION, total_epochs=args.epochs,
-        total_iters_each_epoch=len(train_loader), last_epoch=last_epoch
+        total_iters_each_epoch=len(train_loader), last_epoch=-1
     )
+    if resume_checkpoint is not None:
+        resume_state = torch.load(resume_checkpoint, map_location='cpu', weights_only=False)
+        optimizer.load_state_dict(resume_state['optimizer_state'])
+        if scheduler is not None and resume_state.get('scheduler_state') is not None:
+            scheduler.load_state_dict(resume_state['scheduler_state'])
+        elif scheduler is not None:
+            logger.warning('Legacy checkpoint has no scheduler state; schedule will be reconstructed from the iteration count')
 
     model.train()  # before wrap to DistributedDataParallel to support to fix some parameters
 
     if dist_train:
-        model = nn.parallel.DistributedDataParallel(model, device_ids=[cfg.LOCAL_RANK % torch.cuda.device_count()], find_unused_parameters=True)
+        # Synchronize matching model replicas only within the chosen DP group.
+        model = nn.parallel.DistributedDataParallel(
+            model, device_ids=[dist_context.local_rank],
+            process_group=dist_context.dp_group, find_unused_parameters=True
+        )
     logger.info(model)
     num_total_params = sum([x.numel() for x in model.parameters()])
     logger.info(f'Total number of parameters: {num_total_params}')
@@ -218,7 +241,8 @@ def main():
     test_set, test_loader, sampler = build_dataloader(
         dataset_cfg=cfg.DATA_CONFIG,
         batch_size=args.batch_size,
-        dist=dist_train, workers=args.workers, logger=logger, training=False
+        dist=dist_train, workers=args.workers, logger=logger, training=False,
+        dp_rank=dist_context.dp_rank, dp_world_size=dist_context.dp_world_size
     )
 
     eval_output_dir = output_dir / 'eval' / 'eval_with_train'
@@ -227,7 +251,15 @@ def main():
     # -----------------------start training---------------------------
     logger.info('**********************Start training %s/%s(%s)**********************'
                 % (cfg.EXP_GROUP_PATH, cfg.TAG, args.extra_tag))
-    train_model(
+    benchmark = None
+    if args.benchmark_output is not None:
+        benchmark = TrainingBenchmark(
+            dist_context, args.batch_size, args.benchmark_warmup_steps,
+            start_epoch=start_epoch, target_epochs=args.epochs
+        )
+        benchmark.start()
+
+    validation_metrics = train_model(
         model,
         optimizer,
         train_loader,
@@ -247,36 +279,47 @@ def main():
         eval_output_dir=eval_output_dir,
         test_loader=test_loader if not args.not_eval_with_train else None,
         cfg=cfg, dist_train=dist_train, logger_iter_interval=args.logger_iter_interval,
-        ckpt_save_time_interval=args.ckpt_save_time_interval
+        ckpt_save_time_interval=args.ckpt_save_time_interval, benchmark=benchmark
     )
+    if benchmark is not None:
+        result = benchmark.finish(validation_metrics=validation_metrics)
+        if dist_context.global_rank == 0:
+            benchmark_path = Path(args.benchmark_output)
+            if start_epoch > 0:
+                # A resumed segment must not overwrite an earlier benchmark.
+                segment = os.environ.get('SLURM_JOB_ID', datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f'))
+                benchmark_path = benchmark_path.with_name(
+                    f'{benchmark_path.stem}.resume_epoch_{start_epoch}_{segment}{benchmark_path.suffix}'
+                )
+            benchmark.save_json(result, benchmark_path)
+            logger.info("Saved benchmark results to %s", benchmark_path)
 
     logger.info('**********************End training %s/%s(%s)**********************\n\n\n'
                 % (cfg.EXP_GROUP_PATH, cfg.TAG, args.extra_tag))
 
 
-    logger.info('**********************Start evaluation %s/%s(%s)**********************' %
-                (cfg.EXP_GROUP_PATH, cfg.TAG, args.extra_tag))
-
-    eval_output_dir = output_dir / 'eval' / 'eval_with_train'
-    eval_output_dir.mkdir(parents=True, exist_ok=True)
-    args.start_epoch = max(args.epochs - 0, 0)  # Only evaluate the last 10 epochs
-    cfg.DATA_CONFIG.SAMPLE_INTERVAL.val = 1
-
-    test_set, test_loader, sampler = build_dataloader(
-        dataset_cfg=cfg.DATA_CONFIG,
-        batch_size=args.batch_size,
-        dist=dist_train, workers=args.workers, logger=logger, training=False
-    )
-
-    from test import repeat_eval_ckpt, eval_single_ckpt
-    repeat_eval_ckpt(
-        model.module if dist_train else model,
-        test_loader, args, eval_output_dir, logger, ckpt_dir,
-        dist_test=dist_train
-    )
-
-    logger.info('**********************End evaluation %s/%s(%s)**********************' %
-                (cfg.EXP_GROUP_PATH, cfg.TAG, args.extra_tag))
+    if not args.skip_final_eval:
+        # Evaluate the final in-memory model once; polling checkpoint files can hang
+        # when the checkpoint was previously evaluated or no checkpoint exists.
+        logger.info('**********************Start final evaluation**********************')
+        from eval_utils.eval_utils import eval_one_epoch
+        cfg.DATA_CONFIG.SAMPLE_INTERVAL.test = 1
+        _, final_loader, _ = build_dataloader(
+            dataset_cfg=cfg.DATA_CONFIG, batch_size=args.batch_size,
+            dist=dist_train, workers=args.workers, logger=logger, training=False,
+            dp_rank=dist_context.dp_rank, dp_world_size=dist_context.dp_world_size
+        )
+        eval_one_epoch(
+            cfg, model, final_loader, epoch_id=args.epochs, logger=logger,
+            dist_test=dist_train, result_dir=eval_output_dir / 'final',
+            save_to_file=args.save_to_file
+        )
+        logger.info('**********************End final evaluation**********************')
+    if tb_log is not None:
+        tb_log.close()
+    if dist_train:
+        torch.distributed.barrier()
+        torch.distributed.destroy_process_group()
 
 
 if __name__ == '__main__':

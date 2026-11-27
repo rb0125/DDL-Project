@@ -18,7 +18,8 @@ __all__ = {
 
 
 def build_dataloader(dataset_cfg, batch_size, dist, workers=4,
-                     logger=None, training=True, merge_all_iters_to_one_epoch=False, total_epochs=0, add_worker_init_fn=False):
+                     logger=None, training=True, merge_all_iters_to_one_epoch=False, total_epochs=0, add_worker_init_fn=False,
+                     dp_rank=None, dp_world_size=None):
     
     def worker_init_fn_(worker_id):
         torch_seed = torch.initial_seed()
@@ -35,13 +36,24 @@ def build_dataloader(dataset_cfg, batch_size, dist, workers=4,
         assert hasattr(dataset, 'merge_all_iters_to_one_epoch')
         dataset.merge_all_iters_to_one_epoch(merge=True, epochs=total_epochs)
 
+    if (dp_rank is None) != (dp_world_size is None):
+        raise ValueError('dp_rank and dp_world_size must be provided together')
+    if dp_world_size is not None and (dp_world_size < 1 or not 0 <= dp_rank < dp_world_size):
+        raise ValueError('DP rank must be in [0, dp_world_size)')
+
     if dist:
-        if training:
-            sampler = torch.utils.data.distributed.DistributedSampler(dataset)
-        else:
+        if dp_rank is None:
+            # Preserve the existing default: sample across the whole job.
             rank, world_size = common_utils.get_dist_info()
-            sampler = torch.utils.data.distributed.DistributedSampler(dataset, world_size, rank, shuffle=False)
+        else:
+            # Model-parallel peers can share DP coordinates and sample the same indices.
+            rank, world_size = dp_rank, dp_world_size
+        sampler = torch.utils.data.distributed.DistributedSampler(
+            dataset, num_replicas=world_size, rank=rank, shuffle=training
+        )
     else:
+        if dp_world_size is not None and (dp_rank != 0 or dp_world_size != 1):
+            raise ValueError('Non-distributed loading requires DP rank 0 and size 1')
         sampler = None
 
     drop_last = dataset_cfg.get('DATALOADER_DROP_LAST', False) and training
