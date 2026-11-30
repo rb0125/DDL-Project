@@ -1,97 +1,196 @@
-# Motion Transformer (MTR): A Strong Baseline for Multimodal Motion Prediction in Autonomous Driving
+# Scalable Motion Prediction with Distributed Deep Learning
 
+This Rutgers Distributed Deep Learning project studies how to train and scale Motion Transformer (MTR) on the Waymo Open Motion Dataset (WOMD). The implemented pipeline parallelism (PP) path runs on eight NVIDIA A100 GPUs across two NERSC Perlmutter nodes. In matched experiments on 256 scenarios, distributed data parallelism (DDP) delivered 31–37% more throughput, while PP used 29–31% less peak allocated GPU memory.
 
-![teaser](docs/mtr_demo.png)
+The [PP handoff](docs/PP_HANDOFF.md) is the short guide for the team. [Aman’s DDP baseline](docs/DP_BASELINE.md) records the starting point, and the [upstream MTR README](README_UPSTREAM.md) retains the model’s original citations and published results.
 
+## Scope and status
 
-This repository is the official implementation of the NeurIPS 2022 paper (oral presentation) ["Motion Transformer with Global Intention Localization and Local Movement Refinement"](https://arxiv.org/abs/2209.13508). 
+MTR uses tracked agent trajectories and vectorized map features to predict multiple future trajectories. It takes 11 timestamps of history including the current frame and predicts 80 future timestamps at 10 Hz. The project uses structured motion scenarios. The local Waymo visualization scripts were developed separately and display recorded future trajectories.
 
-Authors: Shaoshuai Shi, Li Jiang, Dengxin Dai, Bernt Schiele
+| Area | Status |
+|---|---|
+| DDP control | Aman’s baseline was the starting point. An opt-in comparison mode adds a fixed scenario order and a fixed learning-rate segment. |
+| Pipeline parallelism | Two-stage fill-drain training verified on two, four, and eight GPUs. The eight-GPU run used four PP replicas across two nodes. |
+| Checkpointing | Restart and resume verified on two GPUs. Four- and eight-GPU checkpoint writes passed. Eight-GPU restart and resume is pending. |
+| Performance | Matched DDP and PP comparisons completed for standard and scaled MTR on 256 training scenarios. |
+| Model quality | Official Waymo validation and PP checkpoint export are pending. |
+| Tensor parallelism and inference | The results here cover DDP and PP training. TP is a separate workstream and distributed inference was deferred. |
 
-[[MTR (arXiv)]](https://arxiv.org/abs/2209.13508) &nbsp;&nbsp;  [[MTR++ (arXiv)]](https://arxiv.org/abs/2306.17770) 
+## Repository guide
 
-## News
-[2023-06] The formal paper of [`MTR++`](https://arxiv.org/abs/2306.17770) is released to [arXiv:2306.17770](https://arxiv.org/abs/2306.17770), which support multi-agent motion prediction and achieve state-of-the-art performance on Waymo Open Dataset.
+| Path | Role |
+|---|---|
+| [tools/train.py](tools/train.py) | Existing single-GPU and DDP training entry point. `--comparison_steps` and `--profile_dir` are opt-in. |
+| [tools/train_pipeline.py](tools/train_pipeline.py) | PP training, rank groups, gradient averaging and clipping, stage checkpoints, and benchmark output. |
+| [tools/mtr_pipeline_parity.py](tools/mtr_pipeline_parity.py) | Reference checks against a one-GPU optimizer step and repeated-run numerical variation. |
+| [tools/mtr_pipeline_distributed_parity.py](tools/mtr_pipeline_distributed_parity.py) | NCCL boundary transport, fill-drain schedule, and distributed parity test. |
+| [mtr/datasets/training_batches.py](mtr/datasets/training_batches.py) | Shared deterministic global batch order for the matched experiments. |
+| [mtr/models/motion_decoder/mtr_decoder.py](mtr/models/motion_decoder/mtr_decoder.py) | MTR decoder and the opt-in microbatch loss weighting. |
+| [tools/prepare_waymo_smoke.py](tools/prepare_waymo_smoke.py) | Builds bounded processed subsets from Scenario-format TFRecord shards. |
+| [tools/scripts/slurm_train_pipeline_8gpu.sh](tools/scripts/slurm_train_pipeline_8gpu.sh) | Two-node PP launcher with one `torchrun` agent per node. |
+| [tools/scripts/slurm_compare_ddp_pp_8gpu.sh](tools/scripts/slurm_compare_ddp_pp_8gpu.sh) | Paired same-allocation benchmark and separate DDP profiling pass. |
 
-[2023-05] [`MTR++`](https://arxiv.org/abs/2306.17770) **won the Championship** of Waymo Open Dataset Motion Prediction Challenge 2023, see the leaderboard [here](https://waymo.com/open/challenges/2023/motion-prediction/).
+## Pipeline design
 
-[2022-06] [`MTR`](https://arxiv.org/abs/2209.10033) **won the Championship** of Waymo Open Dataset Motion Prediction Challenge 2022, see the official post [here](https://waymo.com/open/challenges/). 
+The context encoder owns the agent and map polyline encoders and context attention. The motion decoder owns query refinement, prediction heads, and the training loss. The boundary sends three differentiable feature tensors, object and map masks, object and map positions, and a shape header. The decoder reconstructs the payload for each microbatch. Decoder ranks read the same scenario records for supervision and target types and verify the scenario order with their encoder peer.
 
+The schedule splits each logical batch into groups of complete scenarios before collation. The encoder and decoder run the forward phases in order, then backpropagate microbatches in reverse order. The decoder sends the input gradients back to the encoder. Each stage accumulates gradients and takes one optimizer step per logical batch. The microbatch objective weights mean regression and dense-future terms by the fraction of prediction targets in that microbatch. MTR’s classification term remains a sum over targets. The one-GPU reference uses the same microbatches to account for training-mode BatchNorm, with attention dropout disabled for parity checks.
 
+| Configuration | Pipeline pairs | Replica synchronization |
+|---|---|---|
+| 2 GPUs, 1 node | `(0,1)` | One replica |
+| 4 GPUs, 1 node | `(0,1)`, `(2,3)` | Encoders `(0,2)`, decoders `(1,3)` |
+| 8 GPUs, 2 nodes | `(0,1)` and `(2,3)` on node 0. `(4,5)` and `(6,7)` on node 1. | Encoders `(0,2,4,6)`, decoders `(1,3,5,7)` |
 
-## Abstract
-Predicting multimodal future behavior of traffic participants is essential for robotic vehicles to make safe decisions. Existing works explore to directly predict future trajectories based on latent features or utilize dense goal candidates to identify agent's destinations, where the former strategy converges slowly since all motion modes are derived from the same feature while the latter strategy has efficiency issue since its performance highly relies on the density of goal candidates. In this paper, we propose the [`Motion TRansformer (MTR)`](https://arxiv.org/abs/2209.13508) framework that models motion prediction as the joint optimization of global intention localization and local movement refinement. Instead of using goal candidates, MTR incorporates spatial intention priors by adopting a small set of learnable motion query pairs. Each motion query pair takes charge of trajectory prediction and refinement for a specific motion mode, which stabilizes the training process and facilitates better multimodal predictions. Experiments show that MTR achieves state-of-the-art performance on both the marginal and joint motion prediction challenges, ranking $1^{st}$ on the leaderbaords of Waymo Open Motion Dataset.
+The even rank in each pair runs the encoder. PP traffic stays on each node. Matching stages average gradients across replicas before clipping with a norm computed across both stages. The runner checks that matching parameters are identical after training. BatchNorm running statistics remain local to each replica. On four and eight GPUs, the launcher initializes independent NCCL communicators for the pipeline and replica groups and checks both paths with small transfers before training.
 
+## Perlmutter setup
 
-## Highlights
+Use a Linux checkout of the project and run submission commands from its root. The verified training stack was NERSC `pytorch/2.6.0`, Python 3.12, CUDA 12.4, and GCC 13. The module emitted a deprecation notice during these runs. If the module changes, rebuild the KNN and attention CUDA extensions and repeat a smoke test.
 
-### MTR Codebase
+```bash
+cd "$HOME/DDL-Project"
+module load pytorch/2.6.0
+python -m venv --system-site-packages "$HOME/.venvs/mtr-pp"
+source "$HOME/.venvs/mtr-pp/bin/activate"
+python -m pip install -r requirements.txt
 
-- [x] State-of-the-art performance with clear code structure, easy to be extended
-- [x] A very simple context encoder for modeling agent/map relations
-- [x] Motion decoder with learnable queries on intention points
-- [x] Loss with Gaussian Mixture Model for multimodal motion prediction
-- [x] Clear data processing and organization on Waymo Open Motion Dataset
-- [x] Local evaluation tool with official Waymo Motion Evaluation API
-
-### Method 
-* **Simple**: pure transformer-based context encoder and motion decoder
-* **Efficient**: model multimodal future prediction with a small number of learnable intention queries
-* **Accurate**: rank 1st place at Waymo Motion Prediction leaderboard (last update: Feb 2023)
-
-![teaser](docs/framework_mtr.png)
-
-
-
-## Getting Started
-
-- [Installation](docs/INSTALL.md)
-
-- [Dataset Preparation](docs/DATASET_PREPARATION.md)
-
-- [Training & Evaluation](docs/TRAIN_EVAL.md)
-
-
-## Main Results
-
-#### Performance on the validation set of Waymo Open Motion Dataset
-|  Model  |  Training Set | minADE | minFDE | Miss Rate | mAP |
-|---------|----------------|--------|--------|--------|--------|
-|[MTR](tools/cfgs/waymo/mtr+20_percent_data.yaml)      | 20%            | 0.6697 | 1.3712 | 0.1668 | 0.3437 |
-|[MTR](tools/cfgs/waymo/mtr+100_percent_data.yaml)      | 100%           | 0.6046 | 1.2251 | 0.1366 | 0.4164 |
-|MTR-e2e  | 100%           | 0.5160 | 1.0404 | 0.1234 | 0.3245 |
-
-
-#### Performance on the testing set of Waymo Open Motion Dataset
-|  Model  |  Training Set | minADE | minFDE | Miss Rate | mAP |
-|---------|----------------|--------|--------|--------|--------|
-|[MTR](tools/cfgs/waymo/mtr+100_percent_data.yaml)      | 100%          | 0.6050 | 1.2207 | 0.1351 | 0.4129 |
-|MTR-A (ens) | 100%           | 0.5640 | 1.1344 | 0.1160 | 0.4492 |
-
-
-
-
-## Citation
-If you find this work useful in your research, please consider cite:
+CC="$(command -v gcc)" CXX="$(command -v g++)" \
+  TORCH_CUDA_ARCH_LIST=8.0 MAX_JOBS=2 \
+  python setup.py build_ext --inplace
+python -c 'from mtr.models.model import MotionTransformer; print("MTR import OK")'
 ```
-@article{shi2022motion,
-  title={Motion transformer with global intention localization and local movement refinement},
-  author={Shi, Shaoshuai and Jiang, Li and Dai, Dengxin and Schiele, Bernt},
-  journal={Advances in Neural Information Processing Systems},
-  year={2022}
-}
 
-@article{shi2023mtr,
-  title={MTR++: Multi-Agent Motion Prediction with Symmetric Scene Modeling and Guided Intention Querying},
-  author={Shi, Shaoshuai and Jiang, Li and Dai, Dengxin and Schiele, Bernt},
-  journal={arXiv preprint arXiv:2306.17770},
-  year={2023}
-}
+The checkout also needs [the upstream intention-point file](https://github.com/sshaoshuai/MTR/blob/master/data/waymo/cluster_64_center_dict.pkl) at `data/waymo/cluster_64_center_dict.pkl`. The dataset, intent file, and compiled extensions are local runtime inputs.
 
-@article{shi2022mtra,
-  title={MTR-A: 1st Place Solution for 2022 Waymo Open Dataset Challenge--Motion Prediction},
-  author={Shi, Shaoshuai and Jiang, Li and Dai, Dengxin and Schiele, Bernt},
-  journal={arXiv preprint arXiv:2209.10033},
-  year={2022}
-}
+### Data preparation
+
+Use WOMD **v1.3.1 Scenario protobuf** records from the `uncompressed/scenario/training` and `uncompressed/scenario/validation` splits. Both project subsets were built from shard index `00000` of their respective splits, saved as `training.tfrecord` and `validation.tfrecord` in `$SCRATCH/waymo_raw_smoke/`. The existing parser skips driveway features. [Waymo Motion v1.3.1 download](https://console.cloud.google.com/storage/browser/waymo_open_dataset_motion_v_1_3_1)
+
+Preprocessing used a separate CPU environment, `mtr-prep`, with Python 3.10, TensorFlow 2.12, and `waymo-open-dataset-tf-2-12-0==1.6.4`. Create it in a fresh login shell if needed.
+
+```bash
+module load python
+conda create -y -n mtr-prep -c conda-forge python=3.10 pip
+source activate mtr-prep
+python -m pip install \
+  --find-links https://storage.googleapis.com/jax-releases/jax_releases.html \
+  'waymo-open-dataset-tf-2-12-0==1.6.4'
 ```
+
+Run preprocessing from the repository root on an allocated compute node. The following command uses CPU only. On a GPU allocation, launch it with `srun --ntasks=1 --gpus=1` before `env`, as in the verified runs. The script creates a fresh output directory. For the smaller subset, use `$SCRATCH/waymo_mtr_smoke_16` and counts `16` and `2`.
+
+```bash
+env CUDA_VISIBLE_DEVICES= python tools/prepare_waymo_smoke.py \
+  --training-shard "$SCRATCH/waymo_raw_smoke/training.tfrecord" \
+  --validation-shard "$SCRATCH/waymo_raw_smoke/validation.tfrecord" \
+  --output "$SCRATCH/waymo_mtr_bench_256" \
+  --train-count 256 --validation-count 16
+```
+
+The base config filename is [`mrt+100_percent_data.yaml`](tools/cfgs/waymo/mrt+100_percent_data.yaml). Its training sample interval is 1. The number of scenarios available is determined by the processed dataset root. On Perlmutter, `$SCRATCH` belongs to the current account, so teammates should substitute a readable shared data path or prepare their own subset.
+
+## Reproduce the training checks
+
+Run with the `mtr-pp` environment active and GPUs allocated to the Slurm step. The first command verifies a single optimizer step on one GPU. The second verifies the two-microbatch pipeline against a one-GPU reference on a two-GPU allocation.
+
+```bash
+CFG=tools/cfgs/waymo/mrt+100_percent_data.yaml
+SMOKE="$SCRATCH/waymo_mtr_smoke_16"
+
+srun --ntasks=1 --gpus=1 python tools/mtr_single_gpu_smoke.py \
+  --cfg-file "$CFG" --data-root "$SMOKE" --batch-size 2
+
+srun --ntasks=1 --gpus=2 python -m torch.distributed.run \
+  --standalone --nproc-per-node=2 tools/mtr_pipeline_distributed_parity.py \
+  --cfg-file "$CFG" --data-root "$SMOKE" --batch-size 4 --microbatches 2
+```
+
+The two-microbatch parity run matched the loss at `41877.109375` and checked 699 gradient tensors and 719 parameter updates. The repeatability gate compares per-stage relative errors with two one-GPU repeats under bounded tolerances. The four-GPU smoke run completed two steps with identical stage replicas. The eight-GPU smoke ran all 16 scenarios in one optimizer step and saved a stage checkpoint.
+
+Submit a standalone eight-GPU smoke run from the login node. `sbatch` requests the allocation. Set `GPU_ACCOUNT` to your team’s GPU account, for example `m4431_g`.
+
+```bash
+sbatch --account="$GPU_ACCOUNT" --qos=debug \
+  --output="$SCRATCH/mtr_pp_smoke_%j.log" \
+  tools/scripts/slurm_train_pipeline_8gpu.sh "$CFG" \
+  --data-root "$SMOKE" --batch-size 16 --microbatches 2 --steps 1 \
+  --checkpoint-dir "$SCRATCH/mtr_pp_smoke_$(date +%Y%m%d_%H%M%S)"
+```
+
+The runner saves one file per stage on two GPUs and one file per replica-stage pair on four or eight GPUs. A step directory becomes visible at its final path after all ranks finish writing. It includes model and optimizer state, CPU and CUDA RNG states, and the completed step. Resume with `--resume <step-directory>` and a larger `--steps` total using the same topology, model, data root, seed, batch size, and microbatch count. The [handoff](docs/PP_HANDOFF.md#eight-gpu-resume-check) has the proposed eight-GPU restart command.
+
+## Matched benchmark methodology
+
+- Use one Slurm allocation of **two nodes and eight GPUs** for both runs. Start fresh workers for DDP and then PP on the same hosts.
+- Use the same MTR YAML, FP32, AdamW with the initial learning rate of `1e-4`, local BatchNorm, and a global batch of **16**. DDP receives two scenarios per rank. PP receives four per replica, split into two microbatches of two. Both receive the same ordered scenarios using the shared seed-`666` batch planner.
+- Run **60 optimizer steps**, with **10 warmup** and **50 measured**. Each experiment measures **800 scenario visits**. The 256-scenario subset is revisited across epochs, and the benchmark is for systems performance rather than model quality.
+- Time from immediately before optimizer zeroing to after the optimizer update, with CUDA synchronization at the measurement boundaries. Forward, backward, communication, gradient clipping, and optimizer work are included. Data loading and checkpoint writes are outside the step timer. Use the slowest physical rank for each step and count each PP replica’s scenarios once.
+- Record per-rank peak CUDA allocator memory from the start of training, including warmup. Compare the maximum allocated or reserved bytes across GPUs and state which metric is used. DDP and PP have different training-wall-time scopes, so the primary comparison uses optimizer-step time, scenario throughput, and peak allocator memory.
+- Profile DDP in a separate five-step launch on the same nodes, with two profiler warmup and three captured steps. One rank per node writes a CPU/CUDA trace and a summary. The comparison keeps the timings from the unprofiled runs.
+
+The modes differ in how they group targets for loss reduction and update BatchNorm buffers. These differences matter for any future accuracy comparison. The DDP comparison mode runs a single 60-step segment so it avoids clearing the CUDA cache and saving a checkpoint after every step on the tiny subset. The original DDP entry point remains available for normal epoch-based runs.
+
+### Submit a matched benchmark
+
+Submit from the login node with `mtr-pp` active. The optional depth arguments enable scaling through `NUM_ATTN_LAYERS` and `NUM_DECODER_LAYERS`. The launcher writes one expanded config for both modes and preserves the base YAML. It prints the output directory and checks hostnames, parameter counts, dataset size, and measured step and scenario counts.
+
+```bash
+cd "$HOME/DDL-Project"
+CFG=tools/cfgs/waymo/mrt+100_percent_data.yaml
+DATA="$SCRATCH/waymo_mtr_bench_256"
+
+sbatch --account="$GPU_ACCOUNT" --qos=debug \
+  --output="$SCRATCH/mtr_standard_256_%j.log" \
+  tools/scripts/slurm_compare_ddp_pp_8gpu.sh "$CFG" "$DATA"
+
+sbatch --account="$GPU_ACCOUNT" --qos=debug \
+  --output="$SCRATCH/mtr_scaled_%j.log" \
+  tools/scripts/slurm_compare_ddp_pp_8gpu.sh "$CFG" "$DATA" 24 24
+```
+
+Each job stores `ddp.json`, `pp.json`, the runner logs, and `ddp_profile/rank-00.*` and `rank-04.*` under `$SCRATCH/mtr_matched_<job-id>/`. The profiling run also has its own timing JSON. Use `sacct -j <job-id> --format=JobID,State,Elapsed,ExitCode` to verify completion. Use job-specific directories and tags to preserve earlier runs.
+
+## Results
+
+### Matched comparisons on 256 scenarios
+
+| Model | Parameters | Slurm job | DDP ms/step | PP ms/step | DDP scenarios/s | PP scenarios/s | DDP peak allocated | PP peak allocated |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| Standard, 6 encoder / 6 decoder layers | 65,781,334 | `62295218` | 307.87 | 404.33 | 51.97 | 39.57 | 5.63 GiB | 4.01 GiB |
+| Scaled, 24 encoder / 24 decoder layers | 247,226,824 | `62294886` | 1,046.84 | 1,439.24 | 15.28 | 11.12 | 18.07 GiB | 12.43 GiB |
+
+PP cut peak allocated memory by **1.62 GiB (28.8%)** at standard depth and **5.64 GiB (31.2%)** at scaled depth. DDP delivered **31.3%** and **37.4%** more throughput, respectively. Both modes fit the 247.2M model at batch 16. Maximum capacity and prediction quality remain open. Each DDP/PP pair used the same physical nodes within its job. The model-size pairs were submitted as separate jobs.
+
+### Earlier experiments and debugging evidence
+
+| Job or check | Result and use |
+|---|---|
+| `62292395`, two-GPU resume | Fresh workers loaded step 2, processed steps 3 and 4, and saved step 4. |
+| `62293043`, four GPUs | Two replicas trained on disjoint scenarios and matching stage parameters were identical after two steps. |
+| `62293431`, eight GPUs | Four replicas consumed all 16 scenarios in one step with synchronized parameters and saved a checkpoint. |
+| `62293697`, `62293777`, `62293897`, early timing | PP measured 414 ms/step. DDP measured 6,087 ms/step with SyncBatchNorm and 5,650 ms/step with local BatchNorm. These were four measured steps on a 16-scenario subset on different allocations. The DDP path also cleared CUDA cache and saved at each one-step epoch. The matched comparison supersedes these timings. |
+| `62294295`, matched 16-scenario check | DDP measured 300.03 ms/step and 5.43 GiB peak allocated. PP measured 410.32 ms/step and 3.72 GiB. The matched 256-scenario comparisons extend this result. |
+
+The standard-model DDP profile from `62294295` showed about **232 ms per profiled step** in the combined backward/DDP CPU region. NCCL all-reduce accounted for roughly **35–43 ms per profiled step**, or **20–23% of recorded CUDA time**, on the two profiled ranks. CPU regions include waiting, and communication and computation can overlap. These figures do not establish a network-dominated critical path. The standard model has 5.12M encoder parameters and 60.66M decoder parameters, yet an encoder GPU reached the highest allocated-memory peak in the first PP benchmark. Stage memory should be measured directly when evaluating a different partition.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| Missing `processed_scenarios_training_infos.pkl` | Check the data root on Perlmutter before allocating GPUs. It must contain both processed split directories and their info pickle files. |
+| Shared GPU allocation rejects the CPU request | For one or two GPUs, use `shared_interactive` with the default CPU resource request. Use a full-node `interactive` allocation for four GPUs. |
+| Job disappears from `squeue` | Use `sacct` to distinguish completion, a timeout, and a failure. Check the job-specific log and the last `PASS` line. |
+| NCCL failure before model training | Check that each rank can see its GPU and that both pipeline point-to-point and stage replica all-reduce preflights pass. The working four- and eight-GPU path uses independently initialized communicators. |
+| Small gradient differences in parity | Use the one-GPU repeatability controls and the per-stage checks. Custom attention kernels can introduce numerical variation between otherwise identical runs. |
+
+## Next steps and limitations
+
+1. **Verify eight-GPU restart and resume.** Use a completed PP checkpoint with the same configuration and data. Confirm the first resumed step and replica parameter agreement.
+2. **Agree on the team protocol.** Confirm shared DDP, PP, and TP workloads, global batch and precision, timing boundaries, repeat counts, capacity-test criteria, and GPU budget before final experiments.
+3. **Measure capacity after agreement.** Try global batches of 32 and 64 on the 247.2M model and increase only if warranted. Run each strategy independently or adapt the paired launcher to record an OOM and continue. The current paired launcher exits when a run fails.
+4. **Add validation if required.** Export a full model from a single PP replica with its BatchNorm buffers, verify evaluation dependencies, and evaluate PP and DDP on the same Waymo split after comparable training. Official quality metrics remain unmeasured in these runs.
+5. **Profile PP or tune the schedule if needed.** Measure stage compute, transfer time, and idle time before attempting a different schedule or splitting decoder layers.
+
+Share code, configs, launch commands, and benchmark summaries. Keep raw and processed Waymo data, intention-point assets, checkpoints, credentials, and raw profiling traces outside Git. Upstream model credit and citations are preserved in [README_UPSTREAM.md](README_UPSTREAM.md).

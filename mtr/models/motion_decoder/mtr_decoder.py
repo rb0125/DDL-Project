@@ -366,7 +366,7 @@ class MTRDecoder(nn.Module):
         assert len(pred_list) == self.num_decoder_layers
         return pred_list
 
-    def get_decoder_loss(self, tb_pre_tag=''):
+    def get_decoder_loss(self, tb_pre_tag='', *, target_mean_weight=1.0):
         center_gt_trajs = self.forward_ret_dict['center_gt_trajs'].cuda()
         center_gt_trajs_mask = self.forward_ret_dict['center_gt_trajs_mask'].cuda()
         center_gt_final_valid_idx = self.forward_ret_dict['center_gt_final_valid_idx'].long()
@@ -413,8 +413,14 @@ class MTRDecoder(nn.Module):
             weight_reg = self.model_cfg.LOSS_WEIGHTS.get('reg', 1.0)
             weight_vel = self.model_cfg.LOSS_WEIGHTS.get('vel', 0.2)
 
-            layer_loss = loss_reg_gmm * weight_reg + loss_reg_vel * weight_vel + loss_cls.sum(dim=-1) * weight_cls
-            layer_loss = layer_loss.mean()
+            regression_loss = loss_reg_gmm * weight_reg + loss_reg_vel * weight_vel
+            classification_loss = loss_cls.sum(dim=-1) * weight_cls
+            if target_mean_weight == 1.0:
+                layer_loss = (regression_loss + classification_loss).mean()
+            else:
+                # The existing classification term is a sum over targets.
+                # Only the regression mean gets a microbatch target fraction.
+                layer_loss = regression_loss.mean() * target_mean_weight + classification_loss
             total_loss += layer_loss
             tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}'] = layer_loss.item()
             tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}_reg_gmm'] = loss_reg_gmm.mean().item() * weight_reg
@@ -477,10 +483,14 @@ class MTRDecoder(nn.Module):
         tb_dict[f'{tb_pre_tag}loss_dense_prediction'] = loss_reg.item()
         return loss_reg, tb_dict, disp_dict
 
-    def get_loss(self, tb_pre_tag=''):
-        loss_decoder, tb_dict, disp_dict = self.get_decoder_loss(tb_pre_tag=tb_pre_tag)
+    def get_loss(self, tb_pre_tag='', *, target_mean_weight=1.0):
+        loss_decoder, tb_dict, disp_dict = self.get_decoder_loss(
+            tb_pre_tag=tb_pre_tag, target_mean_weight=target_mean_weight
+        )
         loss_dense_prediction, tb_dict, disp_dict = self.get_dense_future_prediction_loss(tb_pre_tag=tb_pre_tag, tb_dict=tb_dict, disp_dict=disp_dict)
 
+        if target_mean_weight != 1.0:
+            loss_dense_prediction = loss_dense_prediction * target_mean_weight
         total_loss = loss_decoder + loss_dense_prediction
         tb_dict[f'{tb_pre_tag}loss'] = total_loss.item()
         disp_dict[f'{tb_pre_tag}loss'] = total_loss.item()

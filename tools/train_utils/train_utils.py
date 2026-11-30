@@ -6,6 +6,7 @@
 import glob
 import os
 import tempfile
+from contextlib import nullcontext
 
 import torch
 import tqdm
@@ -14,7 +15,7 @@ from torch.nn.utils import clip_grad_norm_
 
 def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
                     rank, tbar, total_it_each_epoch, dataloader_iter, tb_log=None, leave_pbar=False, scheduler=None, show_grad_curve=False,
-                    logger=None, logger_iter_interval=50, cur_epoch=None, total_epochs=None, ckpt_save_dir=None, ckpt_save_time_interval=300, benchmark=None):
+                    logger=None, logger_iter_interval=50, cur_epoch=None, total_epochs=None, ckpt_save_dir=None, ckpt_save_time_interval=300, benchmark=None, profiler=None):
     if total_it_each_epoch == len(train_loader):
         dataloader_iter = iter(train_loader)
 
@@ -24,14 +25,16 @@ def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
         pbar = tqdm.tqdm(total=total_it_each_epoch, leave=leave_pbar, desc='train', dynamic_ncols=True)
 
     start_it = accumulated_iter % total_it_each_epoch
+    profile_region = torch.profiler.record_function if profiler is not None else nullcontext
 
     for cur_it in range(start_it, total_it_each_epoch):
-        try:
-            batch = next(dataloader_iter)
-        except StopIteration:
-            dataloader_iter = iter(train_loader)
-            batch = next(dataloader_iter)
-            print('new iters')
+        with profile_region('mtr.data_loading'):
+            try:
+                batch = next(dataloader_iter)
+            except StopIteration:
+                dataloader_iter = iter(train_loader)
+                batch = next(dataloader_iter)
+                print('new iters')
 
         if scheduler is not None:
             try:
@@ -46,25 +49,30 @@ def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
 
         # Measure forward, backward, clipping and optimizer updates as one step.
         if benchmark is not None:
-            benchmark.start_step()
+            with profile_region('mtr.benchmark_pre_step_sync'):
+                benchmark.start_step()
         model.train()
         optimizer.zero_grad()
         if optimizer_2 is not None:
             optimizer_2.zero_grad()
 
-        loss, tb_dict, disp_dict = model(batch)
+        with profile_region('mtr.forward_and_loss'):
+            loss, tb_dict, disp_dict = model(batch)
 
-        loss.backward()
+        with profile_region('mtr.backward_and_ddp'):
+            loss.backward()
 
-        total_norm = clip_grad_norm_(model.parameters(), optim_cfg.GRAD_NORM_CLIP)
+        with profile_region('mtr.gradient_clipping'):
+            total_norm = clip_grad_norm_(model.parameters(), optim_cfg.GRAD_NORM_CLIP)
 
-        optimizer.step()
-
-        if optimizer_2 is not None:
-            optimizer_2.step()
+        with profile_region('mtr.optimizer_step'):
+            optimizer.step()
+            if optimizer_2 is not None:
+                optimizer_2.step()
 
         if benchmark is not None:
-            benchmark.end_step(batch['batch_size'], loss.item())
+            with profile_region('mtr.benchmark_post_step_sync_and_reductions'):
+                benchmark.end_step(batch['batch_size'], loss.item())
 
         accumulated_iter += 1
         disp_dict.update({'loss': loss.item(), 'lr': cur_lr})
@@ -97,6 +105,8 @@ def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
                         key = key.replace('.', '/')
                         tb_log.add_scalar('train_grad/' + key, val.grad.abs().max().item(), accumulated_iter)
 
+        if profiler is not None:
+            profiler.step()
 
     if rank == 0:
         pbar.close()
@@ -121,7 +131,7 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                 start_epoch, total_epochs, start_iter, rank, ckpt_save_dir, train_sampler=None,
                 ckpt_save_interval=1, max_ckpt_save_num=50, merge_all_iters_to_one_epoch=False, tb_log=None,
                 scheduler=None, test_loader=None, logger=None, eval_output_dir=None, cfg=None, dist_train=False,
-                logger_iter_interval=50, ckpt_save_time_interval=300, benchmark=None):
+                logger_iter_interval=50, ckpt_save_time_interval=300, benchmark=None, profiler=None):
     accumulated_iter = start_iter
     validation_metrics = {}
     with tqdm.trange(start_epoch, total_epochs, desc='epochs', dynamic_ncols=True, leave=(rank == 0)) as tbar:
@@ -150,7 +160,8 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                 dataloader_iter=dataloader_iter,
                 scheduler=scheduler, cur_epoch=cur_epoch, total_epochs=total_epochs,
                 logger=logger, logger_iter_interval=logger_iter_interval,
-                ckpt_save_dir=ckpt_save_dir, ckpt_save_time_interval=ckpt_save_time_interval, benchmark=benchmark
+                ckpt_save_dir=ckpt_save_dir, ckpt_save_time_interval=ckpt_save_time_interval,
+                benchmark=benchmark, profiler=profiler
             )
 
             # Save only completed epochs so recovery never skips unread batches.

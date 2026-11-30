@@ -8,6 +8,7 @@ import argparse
 import datetime
 import glob
 import os
+from contextlib import nullcontext
 from pathlib import Path
 import math
 
@@ -17,6 +18,7 @@ import torch.optim.lr_scheduler as lr_sched
 from tensorboardX import SummaryWriter
 
 from mtr.datasets import build_dataloader
+from mtr.datasets.training_batches import ComparisonBatchSampler
 from mtr.config import cfg, cfg_from_list, cfg_from_yaml_file, log_config_to_file, experiment_group_path
 from mtr.utils import common_utils
 from mtr.utils.distributed import get_distributed_context
@@ -58,8 +60,17 @@ def parse_config():
 
     parser.add_argument('--benchmark_output', type=str, default=None, help='write benchmark JSON to this path')
     parser.add_argument('--benchmark_warmup_steps', type=int, default=0, help='steps excluded from benchmark averages')
+    parser.add_argument('--comparison_steps', type=int, help='run a fresh, fixed-LR comparison segment using pipeline batch order')
+    parser.add_argument('--profile_dir', type=Path, help='comparison-only CUDA traces, one rank per node')
     parser.add_argument('--add_worker_init_fn', action='store_true', default=False, help='')
     args = parser.parse_args()
+    if args.comparison_steps is not None:
+        if (args.comparison_steps < 1 or args.epochs not in (None, 1) or
+                args.merge_all_iters_to_one_epoch or args.ckpt or args.pretrained_model):
+            parser.error('--comparison_steps requires a fresh single training segment')
+        args.epochs = 1
+    if args.profile_dir is not None and (args.comparison_steps is None or args.comparison_steps < 5):
+        parser.error('--profile_dir requires at least five --comparison_steps')
 
     cfg_from_yaml_file(args.cfg_file, cfg)
     cfg.TAG = Path(args.cfg_file).stem
@@ -113,6 +124,32 @@ def build_scheduler(optimizer, dataloader, opt_cfg, total_epochs, total_iters_ea
     return scheduler
 
 
+def comparison_profiler(profile_dir, context):
+    if profile_dir is None or context.local_rank != 0:
+        return None
+    profile_dir.mkdir(parents=True, exist_ok=True)
+    prefix = profile_dir / f'rank-{context.global_rank:02d}'
+
+    def write_trace(profiler):
+        profiler.export_chrome_trace(str(prefix.with_suffix('.json')))
+        events = profiler.key_averages()
+        phases = [
+            f'{event.key}: {event.cpu_time_total / event.count / 1000:.3f} ms/step CPU total'
+            for event in events if event.key.startswith('mtr.')
+        ]
+        prefix.with_suffix('.txt').write_text(
+            '\n'.join(phases) + '\n\n' +
+            events.table(sort_by='self_device_time_total', row_limit=40) + '\n' +
+            events.table(sort_by='self_cpu_time_total', row_limit=40) + '\n'
+        )
+
+    return torch.profiler.profile(
+        activities=[torch.profiler.ProfilerActivity.CPU, torch.profiler.ProfilerActivity.CUDA],
+        schedule=torch.profiler.schedule(wait=0, warmup=2, active=3, repeat=1),
+        on_trace_ready=write_trace,
+    )
+
+
 def main():
     args, cfg = parse_config()
     if args.launcher == 'none':
@@ -139,11 +176,15 @@ def main():
 
     args.epochs = cfg.OPTIMIZATION.NUM_EPOCHS if args.epochs is None else args.epochs
 
-    if args.fix_random_seed:
+    if args.comparison_steps is not None:
+        torch.manual_seed(666)
+    elif args.fix_random_seed:
         common_utils.set_random_seed(666)
 
     output_dir = cfg.ROOT_DIR / 'output' / cfg.EXP_GROUP_PATH / cfg.TAG / args.extra_tag
     ckpt_dir = output_dir / 'ckpt'
+    if args.comparison_steps is not None and any(ckpt_dir.glob('checkpoint_epoch_*.pth')):
+        raise ValueError('A comparison needs an unused --extra_tag')
     output_dir.mkdir(parents=True, exist_ok=True)
     ckpt_dir.mkdir(parents=True, exist_ok=True)
 
@@ -175,6 +216,16 @@ def main():
         add_worker_init_fn=args.add_worker_init_fn,
         dp_rank=dist_context.dp_rank, dp_world_size=dist_context.dp_world_size,
     )
+    if args.comparison_steps is not None:
+        batch_sampler = ComparisonBatchSampler(
+            len(train_set), args.batch_size, dist_context.dp_rank, dist_context.dp_world_size,
+            args.comparison_steps,
+        )
+        train_loader = torch.utils.data.DataLoader(
+            train_set, batch_sampler=batch_sampler, num_workers=args.workers,
+            collate_fn=train_set.collate_batch,
+        )
+        train_sampler = None
 
     model = model_utils.MotionTransformer(config=cfg.MODEL)
     if not args.without_sync_bn:
@@ -214,10 +265,12 @@ def main():
 
     # Build the scheduler before restoring its state; optimizer state is restored again
     # because scheduler construction can change the optimizer's learning rate.
-    scheduler = build_scheduler(
-        optimizer, train_loader, cfg.OPTIMIZATION, total_epochs=args.epochs,
-        total_iters_each_epoch=len(train_loader), last_epoch=-1
-    )
+    scheduler = None
+    if args.comparison_steps is None:
+        scheduler = build_scheduler(
+            optimizer, train_loader, cfg.OPTIMIZATION, total_epochs=args.epochs,
+            total_iters_each_epoch=len(train_loader), last_epoch=-1
+        )
     if resume_checkpoint is not None:
         resume_state = torch.load(resume_checkpoint, map_location='cpu', weights_only=False)
         optimizer.load_state_dict(resume_state['optimizer_state'])
@@ -259,30 +312,38 @@ def main():
         )
         benchmark.start()
 
-    validation_metrics = train_model(
-        model,
-        optimizer,
-        train_loader,
-        optim_cfg=cfg.OPTIMIZATION,
-        start_epoch=start_epoch,
-        total_epochs=args.epochs,
-        start_iter=it,
-        rank=cfg.LOCAL_RANK,
-        ckpt_save_dir=ckpt_dir,
-        train_sampler=train_sampler,
-        ckpt_save_interval=args.ckpt_save_interval,
-        max_ckpt_save_num=args.max_ckpt_save_num,
-        merge_all_iters_to_one_epoch=args.merge_all_iters_to_one_epoch,
-        tb_log=tb_log,
-        scheduler=scheduler,
-        logger=logger,
-        eval_output_dir=eval_output_dir,
-        test_loader=test_loader if not args.not_eval_with_train else None,
-        cfg=cfg, dist_train=dist_train, logger_iter_interval=args.logger_iter_interval,
-        ckpt_save_time_interval=args.ckpt_save_time_interval, benchmark=benchmark
-    )
+    profiler = comparison_profiler(args.profile_dir, dist_context)
+    with (profiler if profiler is not None else nullcontext()):
+        validation_metrics = train_model(
+            model,
+            optimizer,
+            train_loader,
+            optim_cfg=cfg.OPTIMIZATION,
+            start_epoch=start_epoch,
+            total_epochs=args.epochs,
+            start_iter=it,
+            rank=cfg.LOCAL_RANK,
+            ckpt_save_dir=ckpt_dir,
+            train_sampler=train_sampler,
+            ckpt_save_interval=args.ckpt_save_interval,
+            max_ckpt_save_num=args.max_ckpt_save_num,
+            merge_all_iters_to_one_epoch=args.merge_all_iters_to_one_epoch,
+            tb_log=tb_log,
+            scheduler=scheduler,
+            logger=logger,
+            eval_output_dir=eval_output_dir,
+            test_loader=test_loader if not args.not_eval_with_train else None,
+            cfg=cfg, dist_train=dist_train, logger_iter_interval=args.logger_iter_interval,
+            ckpt_save_time_interval=args.ckpt_save_time_interval, benchmark=benchmark, profiler=profiler
+        )
     if benchmark is not None:
         result = benchmark.finish(validation_metrics=validation_metrics)
+        if args.comparison_steps is not None:
+            result.update(
+                parallelism='data_parallel', sync_batchnorm=not args.without_sync_bn,
+                comparison_steps=args.comparison_steps, logical_parameter_count=num_total_params,
+                dataset_scenario_count=len(train_set),
+            )
         if dist_context.global_rank == 0:
             benchmark_path = Path(args.benchmark_output)
             if start_epoch > 0:
