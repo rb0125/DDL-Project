@@ -5,6 +5,7 @@
 
 import glob
 import os
+import tempfile
 
 import torch
 import tqdm
@@ -13,7 +14,7 @@ from torch.nn.utils import clip_grad_norm_
 
 def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
                     rank, tbar, total_it_each_epoch, dataloader_iter, tb_log=None, leave_pbar=False, scheduler=None, show_grad_curve=False,
-                    logger=None, logger_iter_interval=50, cur_epoch=None, total_epochs=None, ckpt_save_dir=None, ckpt_save_time_interval=300):
+                    logger=None, logger_iter_interval=50, cur_epoch=None, total_epochs=None, ckpt_save_dir=None, ckpt_save_time_interval=300, benchmark=None):
     if total_it_each_epoch == len(train_loader):
         dataloader_iter = iter(train_loader)
 
@@ -22,7 +23,6 @@ def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
     if rank == 0:
         pbar = tqdm.tqdm(total=total_it_each_epoch, leave=leave_pbar, desc='train', dynamic_ncols=True)
 
-    ckpt_save_cnt = 1
     start_it = accumulated_iter % total_it_each_epoch
 
     for cur_it in range(start_it, total_it_each_epoch):
@@ -44,6 +44,9 @@ def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
         except:
             cur_lr = optimizer.param_groups[0]['lr']
 
+        # Measure forward, backward, clipping and optimizer updates as one step.
+        if benchmark is not None:
+            benchmark.start_step()
         model.train()
         optimizer.zero_grad()
         if optimizer_2 is not None:
@@ -59,6 +62,9 @@ def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
 
         if optimizer_2 is not None:
             optimizer_2.step()
+
+        if benchmark is not None:
+            benchmark.end_step(batch['batch_size'], loss.item())
 
         accumulated_iter += 1
         disp_dict.update({'loss': loss.item(), 'lr': cur_lr})
@@ -91,14 +97,6 @@ def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
                         key = key.replace('.', '/')
                         tb_log.add_scalar('train_grad/' + key, val.grad.abs().max().item(), accumulated_iter)
 
-            time_past_this_epoch = pbar.format_dict['elapsed']
-            if time_past_this_epoch // ckpt_save_time_interval >= ckpt_save_cnt:
-                ckpt_name = ckpt_save_dir / 'latest_model'
-                save_checkpoint(
-                    checkpoint_state(model, optimizer, cur_epoch, accumulated_iter), filename=ckpt_name,
-                )
-                logger.info(f'Save latest model to {ckpt_name}')
-                ckpt_save_cnt += 1
 
     if rank == 0:
         pbar.close()
@@ -123,8 +121,9 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                 start_epoch, total_epochs, start_iter, rank, ckpt_save_dir, train_sampler=None,
                 ckpt_save_interval=1, max_ckpt_save_num=50, merge_all_iters_to_one_epoch=False, tb_log=None,
                 scheduler=None, test_loader=None, logger=None, eval_output_dir=None, cfg=None, dist_train=False,
-                logger_iter_interval=50, ckpt_save_time_interval=300):
+                logger_iter_interval=50, ckpt_save_time_interval=300, benchmark=None):
     accumulated_iter = start_iter
+    validation_metrics = {}
     with tqdm.trange(start_epoch, total_epochs, desc='epochs', dynamic_ncols=True, leave=(rank == 0)) as tbar:
         total_it_each_epoch = len(train_loader)
         if merge_all_iters_to_one_epoch:
@@ -151,24 +150,22 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                 dataloader_iter=dataloader_iter,
                 scheduler=scheduler, cur_epoch=cur_epoch, total_epochs=total_epochs,
                 logger=logger, logger_iter_interval=logger_iter_interval,
-                ckpt_save_dir=ckpt_save_dir, ckpt_save_time_interval=ckpt_save_time_interval
+                ckpt_save_dir=ckpt_save_dir, ckpt_save_time_interval=ckpt_save_time_interval, benchmark=benchmark
             )
 
-            # save trained model
+            # Save only completed epochs so recovery never skips unread batches.
             trained_epoch = cur_epoch + 1
-            if (trained_epoch % ckpt_save_interval == 0 or trained_epoch in [1, 2, 4] or trained_epoch > total_epochs - 10) and rank == 0:
-
-                ckpt_list = glob.glob(str(ckpt_save_dir / 'checkpoint_epoch_*.pth'))
-                ckpt_list.sort(key=os.path.getmtime)
-
-                if ckpt_list.__len__() >= max_ckpt_save_num:
-                    for cur_file_idx in range(0, len(ckpt_list) - max_ckpt_save_num + 1):
-                        os.remove(ckpt_list[cur_file_idx])
-
+            if rank == 0:
                 ckpt_name = ckpt_save_dir / ('checkpoint_epoch_%d' % trained_epoch)
                 save_checkpoint(
-                    checkpoint_state(model, optimizer, trained_epoch, accumulated_iter), filename=ckpt_name,
+                    checkpoint_state(model, optimizer, trained_epoch, accumulated_iter, scheduler),
+                    filename=ckpt_name,
                 )
+                # Remove old checkpoints only after the new checkpoint is safely replaced.
+                ckpt_list = glob.glob(str(ckpt_save_dir / 'checkpoint_epoch_*.pth'))
+                ckpt_list.sort(key=os.path.getmtime)
+                for old_checkpoint in ckpt_list[:-max(2, max_ckpt_save_num)]:
+                    os.remove(old_checkpoint)
 
             # eval the model
             if test_loader is not None and (trained_epoch % ckpt_save_interval == 0 or trained_epoch in [1, 2, 4] or trained_epoch > total_epochs - 10):
@@ -181,6 +178,7 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                     result_dir=eval_output_dir, save_to_file=False, logger_iter_interval=max(logger_iter_interval // 5, 1)
                 )
                 if cfg.LOCAL_RANK == 0:
+                    validation_metrics = {key: float(val) for key, val in tb_dict.items()}
                     for key, val in tb_dict.items():
                         tb_log.add_scalar('eval/' + key, val, trained_epoch)
 
@@ -217,6 +215,8 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                     else:
                         raise NotImplementedError
 
+    return validation_metrics
+
 
 def model_state_to_cpu(model_state):
     model_state_cpu = type(model_state)()  # ordered dict
@@ -225,7 +225,7 @@ def model_state_to_cpu(model_state):
     return model_state_cpu
 
 
-def checkpoint_state(model=None, optimizer=None, epoch=None, it=None):
+def checkpoint_state(model=None, optimizer=None, epoch=None, it=None, scheduler=None):
     optim_state = optimizer.state_dict() if optimizer is not None else None
     if model is not None:
         if isinstance(model, torch.nn.parallel.DistributedDataParallel):
@@ -241,15 +241,22 @@ def checkpoint_state(model=None, optimizer=None, epoch=None, it=None):
     except:
         version = 'none'
 
-    return {'epoch': epoch, 'it': it, 'model_state': model_state, 'optimizer_state': optim_state, 'version': version}
+    return {'epoch': epoch, 'it': it, 'model_state': model_state, 'optimizer_state': optim_state,
+            'scheduler_state': scheduler.state_dict() if scheduler is not None else None,
+            'epoch_complete': True, 'version': version}
 
 
 def save_checkpoint(state, filename='checkpoint'):
-    if False and 'optimizer_state' in state:
-        optimizer_state = state['optimizer_state']
-        state.pop('optimizer_state', None)
-        optimizer_filename = '{}_optim.pth'.format(filename)
-        torch.save({'optimizer_state': optimizer_state}, optimizer_filename)
-
     filename = '{}.pth'.format(filename)
-    torch.save(state, filename)
+    # A temporary file in the same directory makes replacement atomic on the filesystem.
+    directory = os.path.dirname(os.path.abspath(filename))
+    fd, temporary = tempfile.mkstemp(prefix='.checkpoint_', suffix='.tmp', dir=directory)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            torch.save(state, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, filename)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)

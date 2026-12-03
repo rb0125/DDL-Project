@@ -17,7 +17,7 @@ import torch
 from tensorboardX import SummaryWriter
 
 from eval_utils import eval_utils
-from mtr.config import cfg, cfg_from_list, cfg_from_yaml_file, log_config_to_file
+from mtr.config import cfg, cfg_from_list, cfg_from_yaml_file, log_config_to_file, experiment_group_path
 from mtr.datasets import build_dataloader
 from mtr.models import model as model_utils
 from mtr.utils import common_utils
@@ -49,7 +49,7 @@ def parse_config():
 
     cfg_from_yaml_file(args.cfg_file, cfg)
     cfg.TAG = Path(args.cfg_file).stem
-    cfg.EXP_GROUP_PATH = '/'.join(args.cfg_file.split('/')[1:-1])  # remove 'cfgs' and 'xxxx.yaml'
+    cfg.EXP_GROUP_PATH = experiment_group_path(args.cfg_file)
 
     np.random.seed(1024)
 
