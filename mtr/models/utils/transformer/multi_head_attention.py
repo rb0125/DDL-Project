@@ -176,7 +176,7 @@ class MultiheadAttention(nn.Module):
                 query, key, value, self.embed_dim, self.num_heads,
                 self.in_proj_weight, self.in_proj_bias,
                 self.bias_k, self.bias_v, self.add_zero_attn,
-                self.dropout, self.out_proj.weight, self.out_proj.bias,
+                self.dropout, None, None,
                 training=self.training,
                 key_padding_mask=key_padding_mask, need_weights=need_weights,
                 attn_mask=attn_mask, use_separate_proj_weight=True,
@@ -187,10 +187,13 @@ class MultiheadAttention(nn.Module):
                 query, key, value, self.embed_dim, self.num_heads,
                 self.in_proj_weight, self.in_proj_bias,
                 self.bias_k, self.bias_v, self.add_zero_attn,
-                self.dropout, self.out_proj.weight, self.out_proj.bias,
+                self.dropout, None, None,
                 training=self.training,
                 key_padding_mask=key_padding_mask, need_weights=need_weights,
                 attn_mask=attn_mask, vdim=self.vdim)
+        # out projection applied here (instead of inside multi_head_attention_forward) so that
+        # it can be swapped for a RowParallelLinear under tensor parallelism
+        attn_output = self.out_proj(attn_output)
         if self.batch_first:
             return attn_output.transpose(1, 0), attn_output_weights
         else:

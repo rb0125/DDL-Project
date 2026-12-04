@@ -110,9 +110,8 @@ class TransformerDecoderLayer(nn.Module):
             k_pos = self.sa_kpos_proj(query_pos)
             v = self.sa_v_proj(tgt)
 
-            num_queries, bs, n_model = q_content.shape
-            hw, _, _ = k_content.shape
-
+            # NOTE: don't overwrite n_model here; under tensor parallelism q_content only
+            # holds this rank's heads, while n_model must stay the full width of tgt below
             q = q_content + q_pos
             k = k_content + k_pos
 

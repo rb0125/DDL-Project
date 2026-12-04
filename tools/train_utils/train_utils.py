@@ -9,7 +9,7 @@ import tempfile
 
 import torch
 import tqdm
-from torch.nn.utils import clip_grad_norm_
+from mtr.utils import tensor_parallel
 
 
 def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
@@ -56,7 +56,8 @@ def train_one_epoch(model, optimizer, train_loader, accumulated_iter, optim_cfg,
 
         loss.backward()
 
-        total_norm = clip_grad_norm_(model.parameters(), optim_cfg.GRAD_NORM_CLIP)
+        # identical to torch's clip_grad_norm_ without TP; with TP the norm of sharded params is summed over the TP group
+        total_norm = tensor_parallel.clip_grad_norm_(model.parameters(), optim_cfg.GRAD_NORM_CLIP)
 
         optimizer.step()
 
@@ -155,17 +156,17 @@ def train_model(model, optimizer, train_loader, optim_cfg,
 
             # Save only completed epochs so recovery never skips unread batches.
             trained_epoch = cur_epoch + 1
-            if rank == 0:
-                ckpt_name = ckpt_save_dir / ('checkpoint_epoch_%d' % trained_epoch)
-                save_checkpoint(
-                    checkpoint_state(model, optimizer, trained_epoch, accumulated_iter, scheduler),
-                    filename=ckpt_name,
-                )
-                # Remove old checkpoints only after the new checkpoint is safely replaced.
-                ckpt_list = glob.glob(str(ckpt_save_dir / 'checkpoint_epoch_*.pth'))
-                ckpt_list.sort(key=os.path.getmtime)
-                for old_checkpoint in ckpt_list[:-max(2, max_ckpt_save_num)]:
-                    os.remove(old_checkpoint)
+            # With TP every rank of the first TP group helps gather the weight shards.
+            if tensor_parallel.is_checkpoint_participant(rank):
+                state = checkpoint_state(model, optimizer, trained_epoch, accumulated_iter, scheduler)
+                if rank == 0:
+                    ckpt_name = ckpt_save_dir / ('checkpoint_epoch_%d' % trained_epoch)
+                    save_checkpoint(state, filename=ckpt_name)
+                    # Remove old checkpoints only after the new checkpoint is safely replaced.
+                    ckpt_list = glob.glob(str(ckpt_save_dir / 'checkpoint_epoch_*.pth'))
+                    ckpt_list.sort(key=os.path.getmtime)
+                    for old_checkpoint in ckpt_list[:-max(2, max_ckpt_save_num)]:
+                        os.remove(old_checkpoint)
 
             # eval the model
             if test_loader is not None and (trained_epoch % ckpt_save_interval == 0 or trained_epoch in [1, 2, 4] or trained_epoch > total_epochs - 10):
@@ -177,6 +178,7 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                     cfg, pure_model, test_loader, epoch_id=trained_epoch, logger=logger, dist_test=dist_train,
                     result_dir=eval_output_dir, save_to_file=False, logger_iter_interval=max(logger_iter_interval // 5, 1)
                 )
+                is_best = False
                 if cfg.LOCAL_RANK == 0:
                     validation_metrics = {key: float(val) for key, val in tb_dict.items()}
                     for key, val in tb_dict.items():
@@ -201,11 +203,7 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                             print(f'epoch_{trained_epoch} mAP {tb_dict["mAP"]}', file=f)
 
                         if best_performance == -1 or tb_dict['mAP'] > float(best_performance):
-                            ckpt_name = ckpt_save_dir / 'best_model'
-                            save_checkpoint(
-                                checkpoint_state(model, epoch=cur_epoch, it=accumulated_iter), filename=ckpt_name,
-                            )
-                            logger.info(f'Save best model to {ckpt_name}')
+                            is_best = True
 
                             with open(best_record_file, 'a') as f:
                                 print(f'best_epoch_{trained_epoch} mAP {tb_dict["mAP"]}', file=f)
@@ -214,6 +212,16 @@ def train_model(model, optimizer, train_loader, optim_cfg,
                                 print(f'{best_src_data[-1].strip()}', file=f)
                     else:
                         raise NotImplementedError
+
+                # save the best model (rank 0 decides; under TP the first TP group gathers the shards)
+                if tensor_parallel.is_checkpoint_participant(cfg.LOCAL_RANK):
+                    is_best = tensor_parallel.broadcast_flag(is_best)
+                    if is_best:
+                        state = checkpoint_state(model, epoch=cur_epoch, it=accumulated_iter)
+                        if cfg.LOCAL_RANK == 0:
+                            ckpt_name = ckpt_save_dir / 'best_model'
+                            save_checkpoint(state, filename=ckpt_name)
+                            logger.info(f'Save best model to {ckpt_name}')
 
     return validation_metrics
 
@@ -226,6 +234,22 @@ def model_state_to_cpu(model_state):
 
 
 def checkpoint_state(model=None, optimizer=None, epoch=None, it=None, scheduler=None):
+    """Under tensor parallelism this is a collective over the TP group (all its ranks must call it)."""
+    if tensor_parallel.is_enabled():
+        # the model is stored un-sharded, so the checkpoint can be loaded with any tp_size;
+        # the optimizer state stays sharded (one entry per TP rank) and needs the same tp_size
+        model_state = tensor_parallel.gather_full_state_dict(model) if model is not None else None
+        optim_states = tensor_parallel.gather_optimizer_states(optimizer) if optimizer is not None else None
+        try:
+            import mtr
+            version = 'mtr+' + mtr.__version__
+        except:
+            version = 'none'
+        return {'epoch': epoch, 'it': it, 'model_state': model_state, 'optimizer_state': None,
+                'optimizer_state_tp': optim_states, 'tp_size': tensor_parallel.get_tp_world_size(),
+                'scheduler_state': scheduler.state_dict() if scheduler is not None else None,
+                'epoch_complete': True, 'version': version}
+
     optim_state = optimizer.state_dict() if optimizer is not None else None
     if model is not None:
         if isinstance(model, torch.nn.parallel.DistributedDataParallel):

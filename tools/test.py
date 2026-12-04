@@ -20,7 +20,7 @@ from eval_utils import eval_utils
 from mtr.config import cfg, cfg_from_list, cfg_from_yaml_file, log_config_to_file, experiment_group_path
 from mtr.datasets import build_dataloader
 from mtr.models import model as model_utils
-from mtr.utils import common_utils
+from mtr.utils import common_utils, tensor_parallel
 
 
 def parse_config():
@@ -35,6 +35,7 @@ def parse_config():
     parser.add_argument('--tcp_port', type=int, default=18888, help='tcp port for distrbuted training')
     parser.add_argument('--local_rank', type=int, default=0, help='local rank for distributed training')
     parser.add_argument('--fix_random_seed', action='store_true', default=False, help='')
+    parser.add_argument('--tp_size', type=int, default=1, help='tensor parallel size (see train.py)')
     parser.add_argument('--set', dest='set_cfgs', default=None, nargs=argparse.REMAINDER,
                         help='set extra config keys if needed')
 
@@ -146,6 +147,7 @@ def repeat_eval_ckpt(model, test_loader, args, eval_output_dir, logger, ckpt_dir
 def main():
     args, cfg = parse_config()
     if args.launcher == 'none':
+        assert args.tp_size == 1, 'tensor parallelism needs a distributed launcher (--launcher pytorch)'
         dist_test = False
         total_gpus = 1
     else:
@@ -153,12 +155,16 @@ def main():
             args.tcp_port, args.local_rank, backend='nccl'
         )
         dist_test = True
+        tensor_parallel.initialize_model_parallel(args.tp_size)
+
+    assert total_gpus % args.tp_size == 0, 'number of gpus should be divisible by tp_size'
+    data_parallel_size = total_gpus // args.tp_size
 
     if args.batch_size is None:
         args.batch_size = cfg.OPTIMIZATION.BATCH_SIZE_PER_GPU
     else:
-        assert args.batch_size % total_gpus == 0, 'Batch size should match the number of gpus'
-        args.batch_size = args.batch_size // total_gpus
+        assert args.batch_size % data_parallel_size == 0, 'Batch size should match the number of data-parallel replicas'
+        args.batch_size = args.batch_size // data_parallel_size
           
     output_dir = cfg.ROOT_DIR / 'output' / cfg.EXP_GROUP_PATH / cfg.TAG / args.extra_tag
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -186,7 +192,7 @@ def main():
     logger.info('CUDA_VISIBLE_DEVICES=%s' % gpu_list)
 
     if dist_test:
-        logger.info('total_batch_size: %d' % (total_gpus * args.batch_size))
+        logger.info('total_batch_size: %d' % (data_parallel_size * args.batch_size))
     for key, val in vars(args).items():
         logger.info('{:16} {}'.format(key, val))
     log_config_to_file(cfg, logger=logger)
@@ -202,6 +208,8 @@ def main():
         dist=dist_test, workers=args.workers, logger=logger, training=False
     )
     model = model_utils.MotionTransformer(config=cfg.MODEL)
+    # shard the transformer layers (no-op for tp_size=1); full checkpoints are sliced on load
+    model = tensor_parallel.apply_tensor_parallel(model, logger=logger)
     with torch.no_grad():
         if args.eval_all:
             repeat_eval_ckpt(model, test_loader, args, eval_output_dir, logger, ckpt_dir, dist_test=dist_test)

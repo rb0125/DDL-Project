@@ -18,7 +18,7 @@ from tensorboardX import SummaryWriter
 
 from mtr.datasets import build_dataloader
 from mtr.config import cfg, cfg_from_list, cfg_from_yaml_file, log_config_to_file, experiment_group_path
-from mtr.utils import common_utils
+from mtr.utils import common_utils, tensor_parallel
 from mtr.utils.distributed import get_distributed_context
 from mtr.utils.benchmark import TrainingBenchmark
 from mtr.models import model as model_utils
@@ -39,6 +39,9 @@ def parse_config():
     parser.add_argument('--launcher', choices=['none', 'pytorch', 'slurm'], default='none')
     parser.add_argument('--tcp_port', type=int, default=18888, help='tcp port for distrbuted training')
     parser.add_argument('--without_sync_bn', action='store_true', default=False, help='whether to use sync bn')
+    parser.add_argument('--tp_size', type=int, default=1,
+                        help='tensor parallel size: number of GPUs that split each transformer layer '
+                             '(the remaining world_size // tp_size factor is data parallel)')
     parser.add_argument('--fix_random_seed', action='store_true', default=False, help='')
     parser.add_argument('--ckpt_save_interval', type=int, default=2, help='number of training epochs')
     parser.add_argument('--local_rank', type=int, default=None, help='local rank for distributed training')
@@ -116,6 +119,7 @@ def build_scheduler(optimizer, dataloader, opt_cfg, total_epochs, total_iters_ea
 def main():
     args, cfg = parse_config()
     if args.launcher == 'none':
+        assert args.tp_size == 1, 'tensor parallelism needs a distributed launcher (--launcher pytorch)'
         dist_train = False
         total_gpus = 1
         args.without_sync_bn = True
@@ -126,21 +130,28 @@ def main():
             args.tcp_port, args.local_rank, backend='nccl'
         )
         dist_train = True
+        # build the tensor-parallel / data-parallel process groups (no-op for tp_size=1)
+        tensor_parallel.initialize_model_parallel(args.tp_size)
 
-    # Pure DDP uses the default group; model-parallel integrations can provide one.
-    dist_context = get_distributed_context()
-    total_gpus = dist_context.dp_world_size
+    # Pure DDP uses the default group; with tensor parallelism the DP group holds one rank
+    # per TP group, and ranks of the same TP group share a mini-batch.
+    dist_context = get_distributed_context(dp_group=tensor_parallel.get_dp_group())
+    data_parallel_size = dist_context.dp_world_size
 
     if args.batch_size is None:
         args.batch_size = cfg.OPTIMIZATION.BATCH_SIZE_PER_GPU
     else:
-        assert args.batch_size % total_gpus == 0, 'Batch size should match the number of gpus'
-        args.batch_size = args.batch_size // total_gpus
+        assert args.batch_size % data_parallel_size == 0, 'Batch size should match the number of data-parallel replicas'
+        args.batch_size = args.batch_size // data_parallel_size
 
     args.epochs = cfg.OPTIMIZATION.NUM_EPOCHS if args.epochs is None else args.epochs
 
     if args.fix_random_seed:
         common_utils.set_random_seed(666)
+    tp_seed = None
+    if tensor_parallel.is_enabled():
+        # all ranks must build the *same* full model before it is sliced into shards
+        tp_seed = tensor_parallel.sync_random_seed(666 if args.fix_random_seed else None)
 
     output_dir = cfg.ROOT_DIR / 'output' / cfg.EXP_GROUP_PATH / cfg.TAG / args.extra_tag
     ckpt_dir = output_dir / 'ckpt'
@@ -156,7 +167,8 @@ def main():
     logger.info('CUDA_VISIBLE_DEVICES=%s' % gpu_list)
 
     if dist_train:
-        logger.info('total_batch_size: %d' % (total_gpus * args.batch_size))
+        logger.info('total_batch_size: %d' % (data_parallel_size * args.batch_size))
+        logger.info('tensor_parallel_size: %d, data_parallel_size: %d' % (args.tp_size, data_parallel_size))
     for key, val in vars(args).items():
         logger.info('{:16} {}'.format(key, val))
     log_config_to_file(cfg, logger=logger)
@@ -178,8 +190,14 @@ def main():
 
     model = model_utils.MotionTransformer(config=cfg.MODEL)
     if not args.without_sync_bn:
-        model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model)
+        # BN statistics are synced over data-parallel replicas (TP ranks see identical data)
+        model = torch.nn.SyncBatchNorm.convert_sync_batchnorm(model, process_group=tensor_parallel.get_dp_group())
+    # shard the transformer layers across the TP group (no-op for tp_size=1)
+    model = tensor_parallel.apply_tensor_parallel(model, logger=logger)
     model.cuda()
+    if tp_seed is not None:
+        # same dropout masks inside a TP group, different ones across data-parallel replicas
+        tensor_parallel.set_dp_seed(tp_seed)
 
     optimizer = build_optimizer(model, cfg.OPTIMIZATION)
 
@@ -200,8 +218,8 @@ def main():
             try:
                 # Validate before choosing a fallback; all workers share the checkpoint directory.
                 candidate_state = torch.load(candidate, map_location='cpu', weights_only=False)
-                if candidate_state.get('optimizer_state') is None:
-                    raise ValueError('Checkpoint has no optimizer state')
+                if tensor_parallel.optimizer_state_for_this_rank(candidate_state) is None:
+                    raise ValueError('Checkpoint has no optimizer state usable with tp_size=%d' % args.tp_size)
                 resume_checkpoint = candidate
                 break
             except Exception as exc:
@@ -220,7 +238,7 @@ def main():
     )
     if resume_checkpoint is not None:
         resume_state = torch.load(resume_checkpoint, map_location='cpu', weights_only=False)
-        optimizer.load_state_dict(resume_state['optimizer_state'])
+        optimizer.load_state_dict(tensor_parallel.optimizer_state_for_this_rank(resume_state))
         if scheduler is not None and resume_state.get('scheduler_state') is not None:
             scheduler.load_state_dict(resume_state['scheduler_state'])
         elif scheduler is not None:
@@ -229,14 +247,15 @@ def main():
     model.train()  # before wrap to DistributedDataParallel to support to fix some parameters
 
     if dist_train:
-        # Synchronize matching model replicas only within the chosen DP group.
+        # Synchronize matching model replicas only within the chosen DP group
+        # (the default group without tensor parallelism).
         model = nn.parallel.DistributedDataParallel(
             model, device_ids=[dist_context.local_rank],
             process_group=dist_context.dp_group, find_unused_parameters=True
         )
     logger.info(model)
     num_total_params = sum([x.numel() for x in model.parameters()])
-    logger.info(f'Total number of parameters: {num_total_params}')
+    logger.info(f'Total number of parameters: {num_total_params}' + (' (on this TP rank)' if tensor_parallel.is_enabled() else ''))
 
     test_set, test_loader, sampler = build_dataloader(
         dataset_cfg=cfg.DATA_CONFIG,

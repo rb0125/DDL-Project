@@ -187,18 +187,23 @@ def init_dist_pytorch(tcp_port, local_rank, backend='nccl'):
 
 
 def merge_results_dist(result_part, size, tmpdir):
+    from mtr.utils import tensor_parallel
     rank, world_size = get_dist_info()
+    # under tensor parallelism all ranks of a TP group hold identical predictions:
+    # only tp_rank 0 of every group writes, indexed by its data-parallel rank
+    dp_rank, dp_world_size = tensor_parallel.get_dp_rank(), tensor_parallel.get_dp_world_size()
     os.makedirs(tmpdir, exist_ok=True)
 
     dist.barrier()
-    pickle.dump(result_part, open(os.path.join(tmpdir, 'result_part_{}.pkl'.format(rank)), 'wb'))
+    if tensor_parallel.get_tp_rank() == 0:
+        pickle.dump(result_part, open(os.path.join(tmpdir, 'result_part_{}.pkl'.format(dp_rank)), 'wb'))
     dist.barrier()
 
     if rank != 0:
         return None
 
     part_list = []
-    for i in range(world_size):
+    for i in range(dp_world_size):
         part_file = os.path.join(tmpdir, 'result_part_{}.pkl'.format(i))
         part_list.append(pickle.load(open(part_file, 'rb')))
 

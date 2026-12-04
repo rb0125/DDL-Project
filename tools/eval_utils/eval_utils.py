@@ -10,7 +10,7 @@ import numpy as np
 import torch
 import tqdm
 
-from mtr.utils import common_utils
+from mtr.utils import common_utils, tensor_parallel
 
 
 def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, save_to_file=False, result_dir=None, logger_iter_interval=50):
@@ -23,7 +23,9 @@ def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, sa
     dataset = dataloader.dataset
 
     logger.info('*************** EPOCH %s EVALUATION *****************' % epoch_id)
-    if dist_test:
+    # NOTE: a tensor-parallel model must not be wrapped in a world-sized DDP here: DDP would
+    # broadcast rank 0's weight shards to every rank. Inference needs no gradient sync anyway.
+    if dist_test and not tensor_parallel.is_enabled():
         if not isinstance(model, torch.nn.parallel.DistributedDataParallel):
             num_gpus = torch.cuda.device_count()
             local_rank = cfg.LOCAL_RANK % num_gpus
