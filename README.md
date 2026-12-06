@@ -150,7 +150,44 @@ Once both jobs have completed, set `PILOT_DIR` to the directory printed by the s
 python tools/estimate_pipeline_budget.py "$PILOT_DIR"
 ```
 
-Set `TRAIN_LIMIT` to the approved Slurm walltime and continue from the step-40 pilot checkpoint. The trainer saves at the end of each epoch. If the run needs multiple jobs, resume from the latest published step directory and keep `--epochs 20` so the scheduler retains the original target. The pipeline runner performs training and checkpointing. Waymo validation metrics require a separate evaluation run.
+For production, use the budgeted four-node launcher below. The 20-epoch training target stays fixed across allocations. The loop retains full-epoch checkpoints, saves recovery checkpoints every 250 steps, and uses the remaining walltime for training even when a full next epoch does not fit. It reports end-to-end timing every 250 steps using the normal loss-logging boundary. It begins the final checkpoint up to three minutes before the allocation expires.
+
+```bash
+cd "$HOME/DDL-Project"
+module load pytorch/2.6.0
+source "$HOME/.venvs/mtr-pp/bin/activate"
+DATA="$SCRATCH/waymo_mtr_v1_3_1_full"
+RUN="$SCRATCH/mtr_pp16_production"
+PILOT="$SCRATCH/mtr_pp16_pilot_PSVbcYbq/checkpoints/step-000040"
+bash tools/scripts/preflight_pipeline_production.sh "$DATA" "$RUN" "$PILOT" 39
+python tools/submit_pipeline_production.py "$DATA" "$RUN" \
+  --available-node-hours 39 --bootstrap "$PILOT" --dry-run
+```
+
+Set the balance from Iris before each submission. Remove `--dry-run` after preflight passes to submit a preempt allocation on four 80 GB GPU nodes. The submitter protects three charged node-hours for validation and one for overhead. A surviving allocation can use the remaining balance at the discounted rate. A replacement allocation is admitted only if at least eight charged node-hours remain after reserves, since NERSC bills four nodes at full rate for the first two hours. Each attempt's charge is computed from its final Slurm allocation record. After an interruption, rerun the command with the same run directory, bootstrap path and precision option. The trainer automatically selects the latest complete checkpoint. Keep full-epoch checkpoints and their logs for comparisons even if training finishes partway through a later epoch.
+
+Plan to evaluate one full-epoch checkpoint on one GPU under `shared`. Three charged node-hours correspond to 12 hours on one GPU at the shared rate. For 44,097 scenarios that allows 10 hours for inference at roughly 1.23 scenarios per second, plus two hours for setup, output and metrics. Confirm the rate from the evaluation progress log. This is a planning estimate until the full validation path runs.
+
+The default `--tf32 auto` checks the first two upcoming batches twice in FP32 and once with CUDA matmul TF32. It compares loss, the global pre-clip gradient norm, and sampled post-clip gradients for both stages. The check restores RNG and model buffers and performs no optimizer updates. A finite discrepancy beyond the FP32 repeatability thresholds keeps TF32 off. The chosen precision is recorded and reused on resume. A passing startup check does not replace Waymo validation.
+
+Export the selected published checkpoint on CPU before evaluating. Use the same replica's encoder and decoder weights and running buffers. The evaluator explicitly requires every model key and tensor shape to match. If the training environment lacks TensorFlow, probe the separate `mtr-prep` environment with `CUDA_VISIBLE_DEVICES='' python mtr/datasets/waymo/waymo_eval.py --help`. For a combined preflight, set `MTR_WAYMO_METRICS_PYTHON` to the Python executable in a validated metrics environment.
+
+```bash
+PP_CHECKPOINT="$RUN/checkpoints/step-030435"
+EXPORTED="$RUN/waymo-epoch-5.pth"
+python tools/export_pipeline_checkpoint.py "$PP_CHECKPOINT" "$EXPORTED"
+# Run the following command in a separate GPU allocation.
+python tools/test.py --cfg_file tools/cfgs/waymo/mtr_24e24d_full.yaml \
+  --ckpt "$EXPORTED" --strict-ckpt --predictions-only --batch_size 2 \
+  --set DATA_CONFIG.DATA_ROOT "$DATA"
+```
+
+Use the logged `result.pkl` path for CPU scoring in the `mtr-prep` environment. Release the GPU allocation after prediction export.
+
+```bash
+CUDA_VISIBLE_DEVICES='' python mtr/datasets/waymo/waymo_eval.py \
+  --pred_infos "$PREDICTIONS"
+```
 
 ```bash
 sbatch --account=m4431_g --qos=regular --time="${TRAIN_LIMIT:?Set TRAIN_LIMIT}" \

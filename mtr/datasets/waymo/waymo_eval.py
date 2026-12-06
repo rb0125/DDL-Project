@@ -7,6 +7,7 @@
 import numpy as np
 import tensorflow as tf
 import os
+import pickle
 
 from google.protobuf import text_format
 
@@ -127,12 +128,12 @@ def transform_preds_to_waymo_format(pred_dicts, top_k_for_eval=-1, eval_second=8
     batch_pred_trajs = np.zeros((num_scenario, num_max_objs_per_scene, topK, 1, num_frame_to_eval, 2))
     batch_pred_scores = np.zeros((num_scenario, num_max_objs_per_scene, topK))
     gt_trajs = np.zeros((num_scenario, num_max_objs_per_scene, num_frames_in_total, 7))
-    gt_is_valid = np.zeros((num_scenario, num_max_objs_per_scene, num_frames_in_total), dtype=np.int)
+    gt_is_valid = np.zeros((num_scenario, num_max_objs_per_scene, num_frames_in_total), dtype=np.int64)
     pred_gt_idxs = np.zeros((num_scenario, num_max_objs_per_scene, 1))
-    pred_gt_idx_valid_mask = np.zeros((num_scenario, num_max_objs_per_scene, 1), dtype=np.int)
-    object_type = np.zeros((num_scenario, num_max_objs_per_scene), dtype=np.object)
-    object_id = np.zeros((num_scenario, num_max_objs_per_scene), dtype=np.int)
-    scenario_id = np.zeros((num_scenario), dtype=np.object)
+    pred_gt_idx_valid_mask = np.zeros((num_scenario, num_max_objs_per_scene, 1), dtype=np.int64)
+    object_type = np.zeros((num_scenario, num_max_objs_per_scene), dtype=object)
+    object_id = np.zeros((num_scenario, num_max_objs_per_scene), dtype=np.int64)
+    scenario_id = np.zeros((num_scenario), dtype=object)
 
     object_type_cnt_dict = {}
     for key in object_type_to_id.keys():
@@ -182,9 +183,9 @@ def waymo_evaluation(pred_dicts, top_k=-1, eval_second=8, num_modes_for_eval=6):
     pred_score = tf.convert_to_tensor(pred_score, np.float32)
     pred_trajs = tf.convert_to_tensor(pred_trajectory, np.float32)
     gt_trajs = tf.convert_to_tensor(gt_infos['gt_trajectory'], np.float32)
-    gt_is_valid = tf.convert_to_tensor(gt_infos['gt_is_valid'], np.bool)
+    gt_is_valid = tf.convert_to_tensor(gt_infos['gt_is_valid'], tf.bool)
     pred_gt_indices = tf.convert_to_tensor(gt_infos['pred_gt_indices'], tf.int64)
-    pred_gt_indices_mask = tf.convert_to_tensor(gt_infos['pred_gt_indices_mask'], np.bool)
+    pred_gt_indices_mask = tf.convert_to_tensor(gt_infos['pred_gt_indices_mask'], tf.bool)
     object_type = tf.convert_to_tensor(gt_infos['object_type'], tf.int64)
 
     metric_results = py_metrics_ops.motion_metrics(
@@ -250,8 +251,16 @@ def waymo_evaluation(pred_dicts, top_k=-1, eval_second=8, num_modes_for_eval=6):
     return result_dict, result_format_str
 
 
+class PredictionUnpickler(pickle.Unpickler):
+    """Read trusted NumPy 2 prediction files in the NumPy 1 metrics environment."""
+
+    def find_class(self, module, name):
+        if module in ('numpy._core.multiarray', 'numpy._core.numeric'):
+            module = module.replace('numpy._core.', 'numpy.core.')
+        return super().find_class(module, name)
+
+
 def main():
-    import pickle
     import argparse
     parser = argparse.ArgumentParser(description='arg parser')
     parser.add_argument('--pred_infos', type=str, default=None, help='pickle file')
@@ -263,7 +272,8 @@ def main():
     print(args)
 
     assert args.eval_second in [3, 5, 8]
-    pred_infos = pickle.load(open(args.pred_infos, 'rb'))
+    with open(args.pred_infos, 'rb') as stream:
+        pred_infos = PredictionUnpickler(stream).load()
 
     result_format_str = ''
     print('Start to evaluate the waymo format results...')

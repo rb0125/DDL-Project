@@ -1,17 +1,21 @@
-"""Opt-in NVTX ranges for the pipeline's Nsight Systems capture window."""
+"""Opt-in phase ranges for Nsight Systems and the PyTorch profiler."""
 
 from contextlib import nullcontext
 
 import torch
 
 
-_enabled = False
+_backend = None
 
 
-def set_enabled(enabled):
-    global _enabled
-    _enabled = enabled
+def set_backend(backend):
+    global _backend
+    _backend = backend
 
 
 def region(name):
-    return torch.cuda.nvtx.range(f'mtr.{name}') if _enabled else nullcontext()
+    if _backend == 'nsys':
+        return torch.cuda.nvtx.range(f'mtr.{name}')
+    if _backend == 'torch':
+        return torch.profiler.record_function(f'mtr.{name}')
+    return nullcontext()

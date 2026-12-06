@@ -13,7 +13,8 @@ import tqdm
 from mtr.utils import common_utils
 
 
-def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, save_to_file=False, result_dir=None, logger_iter_interval=50):
+def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, save_to_file=False,
+                   result_dir=None, logger_iter_interval=50, predictions_only=False):
     result_dir.mkdir(parents=True, exist_ok=True)
 
     final_output_dir = result_dir / 'final_result' / 'data'
@@ -74,8 +75,12 @@ def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, sa
 
     ret_dict = {}
 
-    with open(result_dir / 'result.pkl', 'wb') as f:
+    prediction_file = result_dir / 'result.pkl'
+    with prediction_file.open('wb') as f:
         pickle.dump(pred_dicts, f)
+    if predictions_only:
+        logger.info('Predictions saved to %s for separate scoring', prediction_file)
+        return ret_dict
 
     result_str, result_dict = dataset.evaluation(
         pred_dicts,

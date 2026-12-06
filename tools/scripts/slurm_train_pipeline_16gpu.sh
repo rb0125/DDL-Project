@@ -20,6 +20,16 @@ config_file=$(realpath -e "$1")
 shift
 cd "${SLURM_SUBMIT_DIR:?Submit from the repository root}"
 
+if [[ "${MTR_PP_PRODUCTION:-0}" == 1 ]]; then
+    end_time=$(SLURM_TIME_FORMAT=standard squeue --noheader --jobs="${SLURM_JOB_ID:?}" --format='%e')
+    [[ "$end_time" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] || {
+        printf 'Cannot determine the production allocation deadline: %s\n' "$end_time" >&2
+        exit 2
+    }
+    end_seconds=$(date --date="$end_time" +%s)
+    set -- "$@" --production-deadline "$((end_seconds - 180))"
+fi
+
 mapfile -t allocated_hosts < <(scontrol show hostnames "$SLURM_JOB_NODELIST")
 if [[ ${#allocated_hosts[@]} -ne 4 ]]; then
     printf 'Expected four GPU nodes, got %s\n' "${#allocated_hosts[@]}" >&2

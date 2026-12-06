@@ -31,6 +31,10 @@ def parse_config():
     parser.add_argument('--workers', type=int, default=4, help='number of workers for dataloader')
     parser.add_argument('--extra_tag', type=str, default='default', help='extra tag for this experiment')
     parser.add_argument('--ckpt', type=str, default=None, help='checkpoint to start from')
+    parser.add_argument('--strict-ckpt', action='store_true',
+                        help='require a complete checkpoint for single-checkpoint evaluation')
+    parser.add_argument('--predictions-only', action='store_true',
+                        help='write predictions for scoring in a separate Waymo metrics environment')
     parser.add_argument('--launcher', choices=['none', 'pytorch', 'slurm'], default='none')
     parser.add_argument('--tcp_port', type=int, default=18888, help='tcp port for distrbuted training')
     parser.add_argument('--local_rank', type=int, default=0, help='local rank for distributed training')
@@ -46,6 +50,10 @@ def parse_config():
     parser.add_argument('--save_to_file', action='store_true', default=False, help='')
 
     args = parser.parse_args()
+    if args.strict_ckpt and (not args.ckpt or args.eval_all):
+        parser.error('--strict-ckpt requires --ckpt and single-checkpoint evaluation')
+    if args.predictions_only and (not args.ckpt or args.eval_all):
+        parser.error('--predictions-only requires --ckpt and single-checkpoint evaluation')
 
     cfg_from_yaml_file(args.cfg_file, cfg)
     cfg.TAG = Path(args.cfg_file).stem
@@ -62,7 +70,10 @@ def parse_config():
 def eval_single_ckpt(model, test_loader, args, eval_output_dir, logger, epoch_id, dist_test=False):
     # load checkpoint
     if args.ckpt is not None: 
-        it, epoch = model.load_params_from_file(filename=args.ckpt, logger=logger, to_cpu=dist_test)
+        it, epoch = model.load_params_from_file(
+            filename=args.ckpt, logger=logger, to_cpu=dist_test or args.strict_ckpt,
+            strict=args.strict_ckpt,
+        )
     else:
         it, epoch = -1, -1
     model.cuda()
@@ -71,7 +82,8 @@ def eval_single_ckpt(model, test_loader, args, eval_output_dir, logger, epoch_id
     # start evaluation
     eval_utils.eval_one_epoch(
         cfg, model, test_loader, epoch_id, logger, dist_test=dist_test,
-        result_dir=eval_output_dir, save_to_file=args.save_to_file
+        result_dir=eval_output_dir, save_to_file=args.save_to_file,
+        predictions_only=args.predictions_only,
     )
 
 
