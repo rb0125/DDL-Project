@@ -170,8 +170,12 @@ def decode_dynamic_map_states_from_proto(dynamic_map_states):
     return dynamic_map_infos
 
 
-def process_waymo_data_with_scenario_proto(data_file, output_path=None):
+def process_waymo_data_with_scenario_proto(data_file, output_path=None, private_threadpool_size=None):
     dataset = tf.data.TFRecordDataset(data_file, compression_type='')
+    if private_threadpool_size is not None:
+        options = tf.data.Options()
+        options.threading.private_threadpool_size = private_threadpool_size
+        dataset = dataset.with_options(options)
     ret_infos = []
     for cnt, data in enumerate(dataset):
         info = {}

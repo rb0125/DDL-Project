@@ -17,6 +17,7 @@ from mtr_pipeline_parity import (
 from mtr.config import cfg
 from mtr.models.context_encoder import build_context_encoder
 from mtr.models.motion_decoder import build_motion_decoder
+from mtr.utils.pipeline_profiling import region
 from train import build_optimizer
 
 
@@ -77,8 +78,9 @@ def build_stage(rank, device, seed, *, first_rank=0, group=None):
 
 
 def encoder_forward(stage, batch, device, index, first_rank, group, trace):
-    encoded = stage(dict(batch))
-    torch.cuda.synchronize(device)
+    with region('encoder.forward'):
+        encoded = stage(dict(batch))
+        torch.cuda.synchronize(device)
     if trace:
         print(f'Rank {first_rank}: microbatch {index} encoder forward complete; sending activations', flush=True)
     tensors = [encoded[key] for key in BOUNDARY_KEYS]
@@ -88,43 +90,51 @@ def encoder_forward(stage, batch, device, index, first_rank, group, trace):
             raise RuntimeError(f'Unexpected pipeline boundary layout for {key}')
         sizes.extend(tensor.shape)
     header = torch.tensor(sizes, device=device, dtype=torch.int64)
-    transfer([header], dist.isend, first_rank + 1, group)
-    transfer([tensor.detach().contiguous() for tensor in tensors], dist.isend, first_rank + 1, group)
+    with region('pipeline.activation_send'):
+        transfer([header], dist.isend, first_rank + 1, group)
+        transfer([tensor.detach().contiguous() for tensor in tensors], dist.isend, first_rank + 1, group)
     return [encoded[key] for key in FEATURE_KEYS]
 
 
 def encoder_backward(features, device, index, first_rank, group, trace):
     gradients = [torch.empty(tensor.shape, device=device, dtype=tensor.dtype) for tensor in features]
-    transfer(gradients, dist.irecv, first_rank + 1, group)
-    torch.autograd.backward(features, gradients)
-    torch.cuda.synchronize(device)
+    with region('pipeline.gradient_receive'):
+        transfer(gradients, dist.irecv, first_rank + 1, group)
+    with region('encoder.backward'):
+        torch.autograd.backward(features, gradients)
+        torch.cuda.synchronize(device)
     if trace:
         print(f'Rank {first_rank}: microbatch {index} encoder backward complete', flush=True)
 
 
-def decoder_forward(stage, batch, device, weight, index, first_rank, group, trace):
+def decoder_forward(stage, batch, device, weight, index, first_rank, group, trace, collect_decoder_metrics):
     header = torch.empty(sum(dim for dim, _ in BOUNDARY_LAYOUT), device=device, dtype=torch.int64)
-    transfer([header], dist.irecv, first_rank, group)
-    sizes = iter(header.tolist())
+    with region('pipeline.header_receive'):
+        transfer([header], dist.irecv, first_rank, group)
+        sizes = iter(header.tolist())
     decoder_batch = dict(batch)
     received = []
     for dimensions, dtype in BOUNDARY_LAYOUT:
         shape = tuple(next(sizes) for _ in range(dimensions))
         received.append(torch.empty(shape, device=device, dtype=dtype))
-    transfer(received, dist.irecv, first_rank, group)
+    with region('pipeline.activation_receive'):
+        transfer(received, dist.irecv, first_rank, group)
     for key, tensor in zip(BOUNDARY_KEYS, received):
         decoder_batch[key] = tensor.requires_grad_(key in FEATURE_KEYS)
 
-    stage(decoder_batch)
-    loss, _, _ = stage.get_loss(target_mean_weight=weight)
+    with region('decoder.forward'):
+        stage(decoder_batch)
+    with region('decoder.loss_and_metrics'):
+        loss, _, _ = stage.get_loss(target_mean_weight=weight, collect_metrics=collect_decoder_metrics)
     if trace:
         print(f'Rank {first_rank + 1}: microbatch {index} decoder forward complete', flush=True)
     return loss, [decoder_batch[key] for key in FEATURE_KEYS]
 
 
 def decoder_backward(loss, features, device, index, first_rank, group, trace):
-    loss.backward()
-    torch.cuda.synchronize(device)
+    with region('decoder.backward'):
+        loss.backward()
+        torch.cuda.synchronize(device)
     if trace:
         print(f'Rank {first_rank + 1}: microbatch {index} decoder backward complete; sending gradients', flush=True)
     gradients = []
@@ -133,10 +143,12 @@ def decoder_backward(loss, features, device, index, first_rank, group, trace):
         if gradient is None:
             raise RuntimeError(f'Decoder did not produce a gradient for {key}')
         gradients.append(gradient.contiguous())
-    transfer(gradients, dist.isend, first_rank, group)
+    with region('pipeline.gradient_send'):
+        transfer(gradients, dist.isend, first_rank, group)
 
 
-def run_fill_drain(rank, stage, device, microbatches, *, first_rank=0, group=None, trace=True):
+def run_fill_drain(rank, stage, device, microbatches, *, first_rank=0, group=None, trace=True,
+                   collect_decoder_metrics=True):
     weights = target_mean_weights(microbatches)
     indices = range(1, len(microbatches) + 1)
     if rank == 0:
@@ -149,7 +161,7 @@ def run_fill_drain(rank, stage, device, microbatches, *, first_rank=0, group=Non
         return torch.empty((), device=device)
 
     decoder_graphs = [
-        decoder_forward(stage, batch, device, weight, index, first_rank, group, trace)
+        decoder_forward(stage, batch, device, weight, index, first_rank, group, trace, collect_decoder_metrics)
         for index, batch, weight in zip(indices, microbatches, weights)
     ]
     for index, (loss, features) in zip(reversed(indices), reversed(decoder_graphs)):

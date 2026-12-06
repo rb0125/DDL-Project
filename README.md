@@ -91,6 +91,75 @@ env CUDA_VISIBLE_DEVICES= python tools/prepare_waymo_smoke.py \
 
 The base config filename is [`mrt+100_percent_data.yaml`](tools/cfgs/waymo/mrt+100_percent_data.yaml). Its training sample interval is 1. The number of scenarios available is determined by the processed dataset root. On Perlmutter, `$SCRATCH` belongs to the current account, so teammates should substitute a readable shared data path or prepare their own subset.
 
+#### Full Waymo Motion dataset
+
+Stage the 1,000 `training` and 150 `validation` Scenario TFRecord shards on Perlmutter Scratch. On a [NERSC data transfer node](https://docs.nersc.gov/systems/dtn/) with `gcloud` installed and signed in to a Waymo-authorized Google account, check space and inode quotas with `showquota`. Budget for both raw shards and the processed samples. Keep the original shard filenames. [Google Cloud Storage copy command](https://docs.cloud.google.com/sdk/gcloud/reference/storage/cp)
+
+```bash
+# Set SCRATCH to your Perlmutter Scratch path if the transfer shell omits it.
+RAW="${SCRATCH:?Set SCRATCH to your Perlmutter Scratch path}/waymo_v1_3_1_raw"
+SOURCE=gs://waymo_open_dataset_motion_v_1_3_1/uncompressed/scenario
+gcloud storage du -s -r "$SOURCE/training/" "$SOURCE/validation/"
+mkdir -p "$RAW/training" "$RAW/validation"
+gcloud storage cp --manifest-path="$RAW/training-transfer.csv" \
+  "$SOURCE/training/training.tfrecord-*-of-01000" "$RAW/training/"
+gcloud storage cp --manifest-path="$RAW/validation-transfer.csv" \
+  "$SOURCE/validation/validation.tfrecord-*-of-00150" "$RAW/validation/"
+```
+
+From the Perlmutter login node, run these commands in the repo root with `CPU_ACCOUNT` set to an account with CPU allocation. The launcher uses the `mtr-prep` environment described above.
+
+```bash
+RAW="$SCRATCH/waymo_v1_3_1_raw"
+PROCESSED="$SCRATCH/waymo_mtr_v1_3_1_full"
+for split in training validation; do
+  sbatch --account="${CPU_ACCOUNT:?Set CPU_ACCOUNT}" \
+    --output="$SCRATCH/waymo_prep_${split}_%j.log" \
+    tools/scripts/slurm_prepare_waymo_full.sh \
+    --raw-root "$RAW" --output "$PROCESSED" --split "$split"
+done
+```
+
+After an interruption, resubmit with the same paths. Completed shards retain their progress in `.shards`. Keep the raw inputs fixed during processing. For a trial, add `--max-shards 1` to the script arguments and use a separate output root. The full training index is `processed_scenarios_training_infos.pkl` and the validation index is `processed_scenarios_val_infos.pkl`. A split index is published only after all expected shards are complete and every indexed scenario has a matching sample. Use `PROCESSED` as `DATA_ROOT` after the required split indexes are present.
+
+To process both splits on **one full Perlmutter GPU node**, submit this from the repo root after both downloads finish. This reserves all four GPUs and converts the splits sequentially with 32 CPU workers. The two-hour Slurm limit caps this submission at eight GPU-hours. If it times out, use the same output directory on resubmission to continue from the completed shards.
+
+```bash
+RAW="$SCRATCH/waymo_v1_3_1_raw"
+PROCESSED="$SCRATCH/waymo_mtr_v1_3_1_full"
+sbatch --account=m4431_g --qos=regular --constraint=gpu \
+  --gpus-per-node=4 --cpus-per-task=128 --time=02:00:00 \
+  --output="$SCRATCH/waymo_full_prep_%j.log" \
+  tools/scripts/slurm_prepare_waymo_full.sh \
+  --raw-root "$RAW" --output "$PROCESSED" --split both --workers 32
+```
+
+#### 16-GPU pipeline pilot and full training
+
+With both split indexes present, run from the repo root. The pilot uses the 24-encoder and 24-decoder layer model, eight data-parallel replicas with two pipeline stages each, a global batch of 80, and two microbatches per replica. It writes a step-20 checkpoint, resumes to step 40 with the 20-epoch scheduler, and emits two timing reports.
+
+```bash
+module load pytorch/2.6.0
+source "$HOME/.venvs/mtr-pp/bin/activate"
+bash tools/scripts/submit_pipeline_16gpu_pilot.sh "$SCRATCH/waymo_mtr_v1_3_1_full" m4431_g
+```
+
+Once both jobs have completed, set `PILOT_DIR` to the directory printed by the submit script. Use both timing reports to estimate remaining wall time and GPU-hours. The estimator uses whole-loop time, including data loading, and projects the measured checkpoint cost separately. Check both Slurm exit codes and add walltime margin before submitting.
+
+```bash
+python tools/estimate_pipeline_budget.py "$PILOT_DIR"
+```
+
+Set `TRAIN_LIMIT` to the approved Slurm walltime and continue from the step-40 pilot checkpoint. The trainer saves at the end of each epoch. If the run needs multiple jobs, resume from the latest published step directory and keep `--epochs 20` so the scheduler retains the original target. The pipeline runner performs training and checkpointing. Waymo validation metrics require a separate evaluation run.
+
+```bash
+sbatch --account=m4431_g --qos=regular --time="${TRAIN_LIMIT:?Set TRAIN_LIMIT}" \
+  --output="$PILOT_DIR/train_%j.log" \
+  tools/scripts/slurm_train_pipeline_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml \
+  --data-root "$SCRATCH/waymo_mtr_v1_3_1_full" --batch-size 80 --microbatches 2 --epochs 20 \
+  --checkpoint-dir "$PILOT_DIR/checkpoints" --resume "$PILOT_DIR/checkpoints/step-000040"
+```
+
 ## Reproduce the training checks
 
 Run with the `mtr-pp` environment active and GPUs allocated to the Slurm step. The first command verifies a single optimizer step on one GPU. The second verifies the two-microbatch pipeline against a one-GPU reference on a two-GPU allocation.

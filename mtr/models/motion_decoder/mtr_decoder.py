@@ -366,7 +366,7 @@ class MTRDecoder(nn.Module):
         assert len(pred_list) == self.num_decoder_layers
         return pred_list
 
-    def get_decoder_loss(self, tb_pre_tag='', *, target_mean_weight=1.0):
+    def get_decoder_loss(self, tb_pre_tag='', *, target_mean_weight=1.0, collect_metrics=True):
         center_gt_trajs = self.forward_ret_dict['center_gt_trajs'].cuda()
         center_gt_trajs_mask = self.forward_ret_dict['center_gt_trajs_mask'].cuda()
         center_gt_final_valid_idx = self.forward_ret_dict['center_gt_final_valid_idx'].long()
@@ -422,12 +422,13 @@ class MTRDecoder(nn.Module):
                 # Only the regression mean gets a microbatch target fraction.
                 layer_loss = regression_loss.mean() * target_mean_weight + classification_loss
             total_loss += layer_loss
-            tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}'] = layer_loss.item()
-            tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}_reg_gmm'] = loss_reg_gmm.mean().item() * weight_reg
-            tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}_reg_vel'] = loss_reg_vel.mean().item() * weight_vel
-            tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}_cls'] = loss_cls.mean().item() * weight_cls
+            if collect_metrics:
+                tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}'] = layer_loss.item()
+                tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}_reg_gmm'] = loss_reg_gmm.mean().item() * weight_reg
+                tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}_reg_vel'] = loss_reg_vel.mean().item() * weight_vel
+                tb_dict[f'{tb_pre_tag}loss_layer{layer_idx}_cls'] = loss_cls.mean().item() * weight_cls
 
-            if layer_idx + 1 == self.num_decoder_layers:
+            if collect_metrics and layer_idx + 1 == self.num_decoder_layers:
                 layer_tb_dict_ade = motion_utils.get_ade_of_each_category(
                     pred_trajs=pred_trajs_gmm[:, :, :, 0:2],
                     gt_trajs=center_gt_trajs[:, :, 0:2], gt_trajs_mask=center_gt_trajs_mask,
@@ -442,7 +443,7 @@ class MTRDecoder(nn.Module):
         total_loss = total_loss / self.num_decoder_layers
         return total_loss, tb_dict, disp_dict
 
-    def get_dense_future_prediction_loss(self, tb_pre_tag='', tb_dict=None, disp_dict=None):
+    def get_dense_future_prediction_loss(self, tb_pre_tag='', tb_dict=None, disp_dict=None, *, collect_metrics=True):
         obj_trajs_future_state = self.forward_ret_dict['obj_trajs_future_state'].cuda()
         obj_trajs_future_mask = self.forward_ret_dict['obj_trajs_future_mask'].cuda()
         pred_dense_trajs = self.forward_ret_dict['pred_dense_trajs']  # (num_center_objects, num_objects, num_future_frames, 7)
@@ -480,20 +481,24 @@ class MTRDecoder(nn.Module):
         if disp_dict is None:
             disp_dict = {}
 
-        tb_dict[f'{tb_pre_tag}loss_dense_prediction'] = loss_reg.item()
+        if collect_metrics:
+            tb_dict[f'{tb_pre_tag}loss_dense_prediction'] = loss_reg.item()
         return loss_reg, tb_dict, disp_dict
 
-    def get_loss(self, tb_pre_tag='', *, target_mean_weight=1.0):
+    def get_loss(self, tb_pre_tag='', *, target_mean_weight=1.0, collect_metrics=True):
         loss_decoder, tb_dict, disp_dict = self.get_decoder_loss(
-            tb_pre_tag=tb_pre_tag, target_mean_weight=target_mean_weight
+            tb_pre_tag=tb_pre_tag, target_mean_weight=target_mean_weight, collect_metrics=collect_metrics,
         )
-        loss_dense_prediction, tb_dict, disp_dict = self.get_dense_future_prediction_loss(tb_pre_tag=tb_pre_tag, tb_dict=tb_dict, disp_dict=disp_dict)
+        loss_dense_prediction, tb_dict, disp_dict = self.get_dense_future_prediction_loss(
+            tb_pre_tag=tb_pre_tag, tb_dict=tb_dict, disp_dict=disp_dict, collect_metrics=collect_metrics,
+        )
 
         if target_mean_weight != 1.0:
             loss_dense_prediction = loss_dense_prediction * target_mean_weight
         total_loss = loss_decoder + loss_dense_prediction
-        tb_dict[f'{tb_pre_tag}loss'] = total_loss.item()
-        disp_dict[f'{tb_pre_tag}loss'] = total_loss.item()
+        if collect_metrics:
+            tb_dict[f'{tb_pre_tag}loss'] = total_loss.item()
+            disp_dict[f'{tb_pre_tag}loss'] = total_loss.item()
 
         return total_loss, tb_dict, disp_dict
 
