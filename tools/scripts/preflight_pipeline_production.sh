@@ -2,14 +2,18 @@
 # Run on a Perlmutter login node with the training environment activated.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-if [[ $# -ne 4 ]]; then
-    printf 'Usage: %s DATA_ROOT RUN_DIR BOOTSTRAP_CHECKPOINT CURRENT_NODE_HOURS\n' "$0" >&2
+if [[ $# -lt 4 || $# -gt 5 ]]; then
+    printf 'Usage: %s DATA_ROOT RUN_DIR BOOTSTRAP_CHECKPOINT_OR_DASH CURRENT_NODE_HOURS [GPU_ACCOUNT]\n' "$0" >&2
     exit 2
 fi
 data=$(realpath -e "$1")
 run_dir=$2
-bootstrap=$(realpath -e "$3")
+bootstrap=$3
+if [[ $bootstrap != - ]]; then
+    bootstrap=$(realpath -e "$bootstrap")
+fi
 balance=$4
+account=${5:-m4431_g}
 config=tools/cfgs/waymo/mtr_24e24d_full.yaml
 for script in tools/scripts/{preflight_pipeline_production,slurm_train_pipeline_16gpu}.sh; do
     bash -n "$script"
@@ -61,20 +65,26 @@ config_data = {key: cfg[key] for key in ('MODEL', 'DATA_CONFIG', 'OPTIMIZATION')
 spec = {'config_sha256': hashlib.sha256(json.dumps(config_data, sort_keys=True).encode()).hexdigest(),
         'dataset_size': PRODUCTION_DATASET_SIZE, 'batch_size': 80, 'microbatches': 2,
         'seed': 666, 'pipeline_replicas': 8, 'target_epochs': 20}
-step = check_files(bootstrap, 16)
-for rank in (0, 1):
-    state = torch.load(bootstrap / checkpoint_filename(rank, 16), map_location='cpu', weights_only=True)
-    check_state(state, bootstrap, rank, 16, spec)
-    if any(key not in state for key in ('model', 'optimizer', 'scheduler', 'cpu_rng', 'cuda_rng')):
-        raise SystemExit(f'Missing restoration state in rank {rank}')
-    del state
-print(f'Pilot checkpoint {step}: 16 files present, replica 0 encoder and decoder metadata match')
+if bootstrap == Path('-'):
+    print('No pilot bootstrap requested; an empty run directory starts fresh')
+else:
+    step = check_files(bootstrap, 16)
+    for rank in (0, 1):
+        state = torch.load(bootstrap / checkpoint_filename(rank, 16), map_location='cpu', weights_only=True)
+        check_state(state, bootstrap, rank, 16, spec)
+        if any(key not in state for key in ('model', 'optimizer', 'scheduler', 'cpu_rng', 'cuda_rng')):
+            raise SystemExit(f'Missing restoration state in rank {rank}')
+        del state
+    print(f'Pilot checkpoint {step}: 16 files present, replica 0 encoder and decoder metadata match')
 PY
 iris
-sacct -X -j 62722181,62722182 -o JobID,State,ElapsedRaw,AllocTRES
 sinfo -N -h -o '%N|%G|%f' | awk -F'|' '$3 ~ /hbm80g/ { n++ } END { print "Slurm node records advertising hbm80g: " n+0 }'
+resume_args=()
+if [[ $bootstrap != - ]]; then
+    resume_args=(--bootstrap "$bootstrap")
+fi
 python tools/submit_pipeline_production.py "$data" "$run_dir" \
-  --available-node-hours "$balance" --bootstrap "$bootstrap" --slurm-test
+  --account "$account" --available-node-hours "$balance" "${resume_args[@]}" --slurm-test
 metrics_python=${MTR_WAYMO_METRICS_PYTHON:-python}
 if ! CUDA_VISIBLE_DEVICES='' "$metrics_python" mtr/datasets/waymo/waymo_eval.py --help >/dev/null; then
     printf 'Waymo metric dependencies are unavailable. Verify the separate metrics environment before launch.\n' >&2

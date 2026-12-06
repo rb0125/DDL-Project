@@ -136,6 +136,8 @@ sbatch --account=m4431_g --qos=regular --constraint=gpu \
 
 #### 16-GPU pipeline pilot and full training
 
+See the [teammate production handoff](docs/PP_HANDOFF.md#launch-a-production-run) for a clean checkout, required inputs, a site preflight, launch and resume commands, and separate GPU inference and CPU Waymo scoring.
+
 With both split indexes present, run from the repo root. The pilot uses the 24-encoder and 24-decoder layer model, eight data-parallel replicas with two pipeline stages each, a global batch of 80, and two microbatches per replica. It writes a step-20 checkpoint, resumes to step 40 with the 20-epoch scheduler, and emits two timing reports.
 
 ```bash
@@ -187,14 +189,6 @@ Use the logged `result.pkl` path for CPU scoring in the `mtr-prep` environment. 
 ```bash
 CUDA_VISIBLE_DEVICES='' python mtr/datasets/waymo/waymo_eval.py \
   --pred_infos "$PREDICTIONS"
-```
-
-```bash
-sbatch --account=m4431_g --qos=regular --time="${TRAIN_LIMIT:?Set TRAIN_LIMIT}" \
-  --output="$PILOT_DIR/train_%j.log" \
-  tools/scripts/slurm_train_pipeline_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml \
-  --data-root "$SCRATCH/waymo_mtr_v1_3_1_full" --batch-size 80 --microbatches 2 --epochs 20 \
-  --checkpoint-dir "$PILOT_DIR/checkpoints" --resume "$PILOT_DIR/checkpoints/step-000040"
 ```
 
 ## Reproduce the training checks
