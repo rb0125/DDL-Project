@@ -14,4 +14,7 @@ data/
 
 # Track the project experiment configs while keeping other YAML files ignored.
 !tools/cfgs/waymo/mtr+20_percent_data.yaml
-!tools/cfgs/waymo/mrt+100_percent_data.yaml
+!tools/cfgs/waymo/mtr+100_percent_data.yaml
+
+# Track sample visualizations
+!output/waymo/mtr+100_percent_data/dp_baseline/viz_epoch18

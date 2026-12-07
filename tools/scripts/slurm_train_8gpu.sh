@@ -6,7 +6,8 @@
 #SBATCH --gpus-per-node=4
 #SBATCH --constraint=gpu
 #SBATCH --job-name=mtr-ddp-8gpu
-#SBATCH --time=04:00:00
+#SBATCH --time=20:00:00
+#SBATCH --qos=regular
 
 set -euo pipefail
 
@@ -24,6 +25,16 @@ cd "${SLURM_SUBMIT_DIR:?Submit from the repository root}/tools"
 mapfile -t allocated_hosts < <(scontrol show hostnames "$SLURM_JOB_NODELIST")
 export MASTER_ADDR="${allocated_hosts[0]}"
 export MASTER_PORT="${MASTER_PORT:-$((15000 + SLURM_JOB_ID % 40000))}"
+
+# Load CUDA 12.9
+module load cudatoolkit/12.9
+
+# Load NCCL
+module load nccl/2.18.3-cu12
+
+# Use the compatible GCC 14 C++ runtime
+export GCC_LIBSTDCPP=/usr/lib64/gcc/x86_64-suse-linux/14/libstdc++.so
+export LD_PRELOAD=$GCC_LIBSTDCPP
 
 # srun creates one agent per node; each agent starts four GPU workers. Slurm's
 # task rank becomes torchrun's node rank, while torchrun sets worker ranks.

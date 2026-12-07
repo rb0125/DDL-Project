@@ -1,7 +1,19 @@
+--extra-index-url https://download.pytorch.org/whl/cu129
 numpy
-torch>=1.1
+torch==2.8.0
 tensorboardX
 easydict
 pyyaml
 scikit-image
 tqdm
+
+# Waymo evaluation (mtr/datasets/waymo/waymo_eval.py) needs TensorFlow 2.6.
+# TF 2.6's generated protobuf code requires protobuf<=3.20; newer tensorboard/keras
+# releases pull protobuf 6.x and break `import tensorflow`, so pin TF's companions.
+# pip check will still warn that TF 2.6 wants typing-extensions~=3.7.4; torch 2.8
+# needs >=4.10, and TF 2.6 runs fine with 4.x, so that warning is expected.
+waymo-open-dataset-tf-2-6-0==1.4.9
+protobuf==3.20.3
+tensorboard==2.6.0
+keras==2.6.0
+tensorflow-estimator==2.6.0
