@@ -49,7 +49,7 @@ tools/cfgs/waymo/                configs: 6+6 layers (mrt+100_percent_data), 12+
 - **Say whether a number is measured or estimated.** Measured values are in `docs/TP_HANDOFF.md`. Before recommending a long or expensive job, measure the step time and memory with a short debug-queue run.
 - **GPU hours are scarce and shared.** All jobs charge one project account. Cost is nodes × wall hours; more nodes shortens the run but does not make it cheaper. Check the balance in NERSC Iris and coordinate with teammates before large jobs.
 - **Nothing can be run from a laptop.** Training needs Linux, CUDA and the built extensions. The TP test has a `--cpu` mode that runs anywhere PyTorch is installed.
-- **Comparisons need a shared workload.** DDP, PP and TP numbers are only comparable with the same model depth, data, global batch, GPU count, TF32 setting and seed. This is still an open team decision; ask what was agreed before producing "final" numbers.
+- **Comparisons need a shared workload.** DDP, PP and TP numbers are only comparable with the same model depth, data, global batch, GPU count, TF32 setting and seed.
 - **Do not change model math silently.** Any edit to the transformer layers, attention modules or `tensor_parallel.py` must keep `tools/scripts/test_tensor_parallel.py` passing (see the handoff for how to run it).
 
 ## Perlmutter facts used by this project

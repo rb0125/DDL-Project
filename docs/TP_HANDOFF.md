@@ -390,10 +390,3 @@ Rules that must hold:
 | `gcloud` says permission denied on the bucket | The signed-in Google account has not accepted the Waymo license. |
 | Loss in the log jumps around | Each logged value is a single batch. Use the per-epoch mean from step 10. |
 | A new run unexpectedly "resumes" | The `--extra_tag` was used before. Pick a new tag for a new run. |
-
-## Open decisions for the team
-
-1. One shared workload for DDP, PP and TP: model depth, data, global batch, GPU count, TF32, seed, epochs.
-2. A TP benchmark in the DDP/PP protocol (two nodes, 8 GPUs, global batch 16, 256 scenarios), so the three methods share a table.
-3. A capacity test: the largest batch plain DDP fits on one GPU against what TP fits.
-4. Whether accuracy is required. If so, evaluate every method at the same epoch on the same validation split.
