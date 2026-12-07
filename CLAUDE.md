@@ -14,13 +14,13 @@ The code started as the upstream MTR repository (`README_UPSTREAM.md` on some br
 |---|---|---|
 | `main` | Data parallel (DDP) baseline, benchmark tooling, Slurm scripts | Merged. See `docs/DP_BASELINE.md`. |
 | `pipeline-parallel` | Pipeline parallel (PP): encoder and decoder on different GPUs, own trainer `tools/train_pipeline.py` | Not merged. See `docs/PP_HANDOFF.md` on that branch. |
-| `tensor-parallel` | Tensor parallel (TP): every transformer layer split across GPUs, `--tp_size` flag on `tools/train.py` | Not merged. See `docs/TP_HANDOFF.md`. |
+| `tensor-parallel` | Tensor parallel (TP): every transformer layer split across GPUs, `--tp_size` flag on `tools/train.py`. TP always runs together with DDP: GPUs form TP groups of `tp_size`, and DDP averages gradients between the groups (16 GPUs with `--tp_size 2` = 8 groups). | Not merged. See `docs/TP_HANDOFF.md`. |
 
 `pipeline-parallel` and `tensor-parallel` both branch from the DDP baseline. Merging them conflicts in one file, `tools/train_utils/train_utils.py` (both wrap the gradient-clipping line).
 
 ## Where to look first
 
-- `docs/TP_HANDOFF.md`: **start here for TP.** Part 1 is an exact step-by-step runbook for the agreed run (24+24 layers, 20% data, 20 epochs, `--tp_size 2`) with a check after every step. Part 2 lists what has been measured. Part 3 explains the TP code and the rules it relies on. When guiding someone through the run, follow Part 1 in order, one block at a time, and confirm each check before moving on.
+- `docs/TP_HANDOFF.md`: **start here for TP.** Part 1 is an exact step-by-step runbook for the agreed run (24+24 layers, 20% data, 20 epochs, global batch 80, on 16 GPUs across 4 nodes: 2-way tensor parallel × 8-way data parallel) with a check after every step. Part 2 lists what has been measured. Part 3 explains the TP code and the rules it relies on. When guiding someone through the run, follow Part 1 in order, one block at a time, and confirm each check before moving on.
 - `docs/TRAIN_EVAL.md`: training commands and the TP usage notes.
 - `docs/DP_BASELINE.md`: the DDP baseline, benchmark definitions, resume behavior.
 - `mtr/utils/tensor_parallel.py`: all TP machinery.
