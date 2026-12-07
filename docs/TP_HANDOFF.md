@@ -7,13 +7,16 @@ This guide lets a teammate (or their AI assistant) run tensor-parallel (TP) MTR 
 | | |
 |---|---|
 | Branch | `tensor-parallel` of `rb0125/DDL-Project` |
-| GPUs | 1 node, 4 × A100 **80 GB**, `--tp_size 2` (2 TP groups of 2 GPUs; the 2 groups are data parallel) |
-| Global batch | 20 (10 scenarios per TP group) |
-| Data | first 200 of 1,000 training files = 97,631 scenarios; 4,882 steps per epoch |
+| GPUs | **16 GPUs on 4 nodes**, A100 **80 GB**: 2-way tensor parallel (`--tp_size 2`) × 8-way data parallel (DDP) |
+| How they combine | The 16 GPUs form 8 TP groups of 2 GPUs. Each group holds one copy of the model, split over its 2 GPUs. DDP averages gradients between the 8 groups. |
+| Global batch | 80 (10 scenarios per TP group) |
+| Data | first 200 of 1,000 training files = 97,631 scenarios; 1,221 steps per epoch |
 | Precision | `--tf32` on |
-| Expected time | about 2.25 h per epoch, **about 45 h** for 20 epochs (measured step time 1.66 s × 97,640 steps) |
-| Expected cost | **about 45 GPU node-hours** |
-| Peak GPU memory | 42.5 GiB allocated, about 50 GiB reserved (measured). Does **not** fit on 40 GB GPUs. |
+| Expected time | about 35–40 min per epoch, **about 12–14 h** for 20 epochs. Projected: 24,420 steps × 1.66 s (measured on one node at the same 10 scenarios per group) plus 10–20% for syncing across 4 nodes, which has not been measured. |
+| Expected cost | **about 50–55 GPU node-hours** (4 nodes × wall hours) |
+| Peak GPU memory | 42.5 GiB allocated, about 50 GiB reserved (measured on one node). Does **not** fit on 40 GB GPUs. |
+| Slurm request | **4 nodes, 4 GPUs per node**: `--nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g"`. Every training command below includes it. A job on fewer nodes is the wrong run. |
+| Not yet tested | TP across more than one node, and resuming a TP run. Step 7 tests both before the long job. |
 
 Check the project's GPU balance in [Iris](https://iris.nersc.gov) before starting. One account pays for the whole team.
 
@@ -178,26 +181,28 @@ exit
 
 **Check:** three `[PASS]` lines and `ALL PASSED`. The prompt is back on a login node.
 
-### Step 7: Short smoke test and resume test (debug queue, about 15 minutes, under 1 node-hour)
+### Step 7: Short 16-GPU smoke test and resume test (debug queue, about 15 minutes, about 1 node-hour)
 
-This runs the real configuration on 1% of the data for one epoch, then starts a second job that must **resume** from the first one's checkpoint. Resuming a TP run has not been tested before, and the long run depends on it if the job is ever cut off.
+This runs the real configuration (4 nodes, 16 GPUs, batch 80) on 4% of the data for one epoch, then starts a second job that must **resume** from the first one's checkpoint. Neither multi-node TP nor resuming a TP run has been tested before, so do not skip this step. It also gives the real 16-GPU step time.
 
 ```bash
 source $SCRATCH/mtr_env.sh && cd $MTR_REPO && mkdir -p $SCRATCH/mtr_bench
-SMOKE="tools/scripts/slurm_train_4gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 20 --workers 4 --extra_tag tp24_smoke --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 5 --benchmark_output $SCRATCH/mtr_bench/tp24_smoke.json"
-TAIL="--set DATA_CONFIG.DATA_ROOT $MTR_DATA DATA_CONFIG.SAMPLE_INTERVAL.train 100"
-J1=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=debug --time=00:20:00 --constraint="gpu&hbm80g" $SMOKE --epochs 1 $TAIL)
-J2=$(sbatch --parsable --dependency=afterok:$J1 --account=$NERSC_ACCOUNT --qos=debug --time=00:20:00 --constraint="gpu&hbm80g" $SMOKE --epochs 2 $TAIL)
+SMOKE="tools/scripts/slurm_train_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 80 --workers 4 --extra_tag tp24_smoke16 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 5 --benchmark_output $SCRATCH/mtr_bench/tp24_smoke16.json"
+TAIL="--set DATA_CONFIG.DATA_ROOT $MTR_DATA DATA_CONFIG.SAMPLE_INTERVAL.train 25"
+J1=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=debug --time=00:20:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" $SMOKE --epochs 1 $TAIL)
+J2=$(sbatch --parsable --dependency=afterok:$J1 --account=$NERSC_ACCOUNT --qos=debug --time=00:20:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" $SMOKE --epochs 2 $TAIL)
 echo "smoke job: $J1   resume job: $J2"
+squeue -j $J1,$J2 -o "%.10i %.6D %.4t %R"
 ```
 
-Wait for both to finish (`squeue --me` shows nothing), then check them. Put the two job numbers in the first line:
+The `squeue` line must show `4` under `NODES` for both jobs. Wait for both to finish (`squeue --me` shows nothing), then check them. Put the two job numbers in the first line:
 
 ```bash
 cd $SCRATCH/DDL-Project; J1=PUT_SMOKE_JOB; J2=PUT_RESUME_JOB
-sacct -j $J1,$J2 -X --format=JobID,State,Elapsed
-grep -ah "\[TP\]" slurm-$J1.out | cut -c40-
+sacct -j $J1,$J2 -X --format=JobID,State,Elapsed,NNodes
+grep -ah "\[TP\]\|tensor_parallel_size\|total_batch_size" slurm-$J1.out | cut -c33-
 grep -a "epoch:" slurm-$J1.out | tail -1 | grep -o "epoch: [^,]*\|cur_iter=[^,]*\|iter_cost=[^,]*"
+grep -o '"average_optimizer_step_ms": [0-9.]*' $SCRATCH/mtr_bench/tp24_smoke16.json
 echo "--- resume job ---"
 grep -ac "Loading parameters from checkpoint" slurm-$J2.out
 grep -a "epoch:" slurm-$J2.out | head -1 | grep -o "epoch: [^,]*"
@@ -206,36 +211,41 @@ grep -al "Traceback" slurm-$J1.out slurm-$J2.out
 
 **Check:**
 
-- both jobs are `COMPLETED`;
-- the `[TP]` line says `tp_size=2, dp_size=2: sharded 24 encoder layers and 48 decoder layers`;
-- `iter_cost` is about 1.6–1.9 s;
+- both jobs are `COMPLETED` and the `NNodes` column says **4** for each;
+- the log says `total_batch_size: 80` and `tensor_parallel_size: 2, data_parallel_size: 8`;
+- the `[TP]` line says `tp_size=2, dp_size=8: sharded 24 encoder layers and 48 decoder layers`;
+- `iter_cost` is about 1.7–2.1 s, and `average_optimizer_step_ms` (the more exact figure, it skips the warm-up steps) is about 1,700–2,100. **Write the step time down**: 24,420 × step seconds ÷ 3600 is the real length of the long run in hours. If it is far above 2.1 s, stop and tell the team before spending the hours;
 - for the resume job: the count is `1` or more and its first progress line is `epoch: 1/2` (it continued instead of starting again at `0/2`);
 - the last command prints nothing (no errors).
 
-If the resume job starts at `epoch: 0/2` or fails, resume does not work: still submit step 8, but treat a timeout as a lost run and tell the team.
+If the smoke job itself fails, do not submit step 8: copy the error (`tail -40 slurm-$J1.out`) to the team. If only the resume job starts at `epoch: 0/2` or fails, resume does not work: step 8 can still be submitted because it fits in one job, but a failure part-way would mean starting over.
 
 ### Step 8: Submit the 20-epoch run
 
 ```bash
 source $SCRATCH/mtr_env.sh && cd $MTR_REPO && mkdir -p $SCRATCH/mtr_bench
-J=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=regular --time=48:00:00 --constraint="gpu&hbm80g" tools/scripts/slurm_train_4gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 20 --epochs 20 --workers 8 --extra_tag tp24_20pct_e20 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 10 --benchmark_output $SCRATCH/mtr_bench/tp24_20pct_e20.json --set DATA_CONFIG.DATA_ROOT $MTR_DATA)
+J=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=regular --time=24:00:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" tools/scripts/slurm_train_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 80 --epochs 20 --workers 8 --extra_tag tp24_20pct_e20 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 10 --benchmark_output $SCRATCH/mtr_bench/tp24_20pct_e20.json --set DATA_CONFIG.DATA_ROOT $MTR_DATA)
 echo "training job: $J"
 scontrol update JobId=$J MailType=BEGIN,END,FAIL
-squeue --me -o "%.10i %.12j %.4t %.10M %.20S %R"
+squeue --me -o "%.10i %.12j %.6D %.4t %.10M %.20S %R"
 ```
 
-Write the job number down. NERSC emails you when it starts, ends or fails. If `sbatch` rejects the 48-hour limit, submit with `--time=24:00:00` instead and resubmit the same command when that job times out (it resumes; see step 9). Queue wait on `regular` can be many hours; an earlier 24-hour job waited about 11.
+**Check:** the `NODES` column shows **4**. If it shows anything else, cancel the job (`scancel $J`) and submit again with the command exactly as written.
+
+Write the job number down. NERSC emails you when it starts, ends or fails. Queue wait on `regular` can be many hours; an earlier 24-hour job waited about 11.
 
 What each option does:
 
 | Option | Meaning |
 |---|---|
-| `--qos=regular --time=48:00:00` | Long-job queue with the 48-hour maximum. The run needs about 45 h. |
+| `--qos=regular --time=24:00:00` | Long-job queue. The run needs about 12–14 h, so 24 h leaves a wide margin. |
+| `--nodes=4 --gpus-per-node=4` | Request 4 nodes with 4 GPUs each: 16 GPUs. The launcher asks for the same thing; it is repeated here so the request is explicit. |
+| `tools/scripts/slurm_train_16gpu.sh` | Launcher for 4 nodes with 4 GPUs each (16 processes, one per GPU). Do not use `slurm_train_4gpu.sh` for this run; that one is for a single node. |
 | `--constraint="gpu&hbm80g"` | 80 GB A100s. On 40 GB GPUs this run fails with out of memory. |
 | `tools/cfgs/waymo/mtr_24e24d_full.yaml` | The 24+24 layer model. Must be the first argument after the script. |
-| `--tp_size 2` | Each transformer layer is split over 2 GPUs. Leaving it out gives plain DDP. |
-| `--tf32` | Faster matrix multiplication on A100s. Without it the run takes about 49 h and does not fit in 48 h. |
-| `--batch_size 20` | Global batch: 10 scenarios for each of the 2 TP groups. |
+| `--tp_size 2` | 2-way tensor parallelism: each transformer layer is split over 2 GPUs. The other factor, 16 ÷ 2 = 8, is data parallel (DDP) automatically; there is no separate DDP flag. Leaving `--tp_size` out gives plain 16-way DDP. |
+| `--tf32` | Faster matrix multiplication on A100s, about 9% on this model. |
+| `--batch_size 80` | Global batch: 10 scenarios for each of the 8 TP groups. |
 | `--epochs 20` | Number of passes over the 97,631 scenarios. |
 | `--extra_tag tp24_20pct_e20` | Names the output folder. Resubmitting with the same tag resumes that run. |
 | `--not_eval_with_train --skip_final_eval` | Skip validation scoring, which is not set up in this environment. |
@@ -248,8 +258,8 @@ Put the job number in the first line. Run this any time:
 
 ```bash
 cd $SCRATCH/DDL-Project; J=PUT_TRAINING_JOB
-sacct -j $J -X --format=JobID,State,Start,Elapsed,NodeList
-squeue -j $J -o "%.10i %.4t %.10M %.10L %.20S %R" 2>/dev/null
+sacct -j $J -X --format=JobID,State,Start,Elapsed,NNodes,NodeList%40
+squeue -j $J -o "%.10i %.6D %.4t %.10M %.10L %.20S %R" 2>/dev/null
 grep -a "epoch:" slurm-$J.out 2>/dev/null | tail -1 | grep -o "epoch: [^,]*\|cur_iter=[^,]*\|iter_cost=[^,]*\|time_cost(all): [^,]*"
 ls output/waymo/mtr_24e24d_full/tp24_20pct_e20/ckpt/ 2>/dev/null | tail -3
 grep -aq Traceback slurm-$J.out 2>/dev/null && echo "ERROR: run  tail -40 slurm-$J.out" || echo "no errors"
@@ -258,11 +268,12 @@ grep -aq Traceback slurm-$J.out 2>/dev/null && echo "ERROR: run  tail -40 slurm-
 How to read it:
 
 - `PENDING`: waiting in the queue. `squeue --me --start` shows an estimated start once Slurm has one.
-- `RUNNING`: `epoch: 7/20` is the epoch in progress (counted from 0), `cur_iter=…/4882` the step inside it, `iter_cost` the seconds per step, `time_cost(all): spent/left` the time used and remaining for all 20 epochs.
+- `NNodes` must be 4, and `NodeList` shows the 4 node names once the job runs.
+- `RUNNING`: `epoch: 7/20` is the epoch in progress (counted from 0), `cur_iter=…/1221` the step inside it, `iter_cost` the seconds per step, `time_cost(all): spent/left` the time used and remaining for all 20 epochs.
 - **After the first hour of running, compare the "left" time with `TIME_LEFT` from `squeue`.** If "left" is larger, the run will not finish in this job; that is fine as long as resume passed in step 7 (see below).
-- A `checkpoint_epoch_N.pth` file appears after every finished epoch, about every 2.25 hours. The newest 5 are kept.
+- A `checkpoint_epoch_N.pth` file appears after every finished epoch, about every 35–40 minutes. The newest 5 are kept.
 
-If the job ends as `TIMEOUT`, `FAILED` after some epochs, or `NODE_FAIL`: submit the **exact command from step 8 again**, changing only `--time` if less is needed (2.5 h per remaining epoch plus 30 minutes). It continues from the newest finished epoch. The epoch that was in progress is repeated.
+If the job ends as `TIMEOUT`, `FAILED` after some epochs, or `NODE_FAIL`: submit the **exact command from step 8 again**, changing only `--time` if less is needed (45 minutes per remaining epoch plus 30 minutes). It continues from the newest finished epoch. The epoch that was in progress is repeated.
 
 ### Step 10: When it finishes
 
@@ -281,7 +292,7 @@ ls -lh $HOME/mtr_results/tp24_20pct_e20/
 
 Report to the team: the job number(s), the Git commit (`git -C $SCRATCH/DDL-Project rev-parse --short HEAD`), `average_optimizer_step_ms`, `training_throughput_scenarios_per_second`, peak GPU memory, total elapsed time and node-hours (`Elapsed` × `NNodes`), and the per-epoch mean loss.
 
-Notes on the benchmark file: `gpu_count` counts TP groups (2), not GPUs; `physical_gpu_count` (4) is the real number. If the run was resumed, each job writes its own file, with `resume_epoch_N` in the name, covering only that job's steps.
+Notes on the benchmark file: `gpu_count` counts TP groups (8), not GPUs; `physical_gpu_count` (16) is the real number. The memory list has one entry per TP group, not per GPU. If the run was resumed, each job writes its own file, with `resume_epoch_N` in the name, covering only that job's steps.
 
 ---
 
@@ -319,7 +330,7 @@ For anyone, human or AI, who has to debug or change the TP code.
 - **TP groups** are consecutive ranks: with 4 ranks and `tp_size=2`, `[0,1]` and `[2,3]`. Ranks in one group hold different slices of the same layers and must see **the same batch**.
 - **DP groups** are strided: `[0,2]` and `[1,3]`. Ranks in one DP group hold the same slice, and DDP averages their gradients.
 
-`torchrun` numbers ranks node by node, so with `tp_size` ≤ 4 a TP group never spans nodes. With `tp_size=1` every helper in the module is a no-op and the code behaves like the DDP baseline.
+`torchrun` numbers ranks node by node, so with `tp_size` ≤ 4 a TP group never spans nodes. On 16 GPUs with `tp_size=2` the TP groups are `[0,1] [2,3] … [14,15]` (two per node) and the two DP groups are the even and the odd ranks, each spanning all 4 nodes. With `tp_size=1` every helper in the module is a no-op and the code behaves like the DDP baseline.
 
 ### What is split
 
@@ -370,7 +381,8 @@ Rules that must hold:
 
 | Symptom | Cause and fix |
 |---|---|
-| `ModuleNotFoundError: No module named 'easydict'` inside a job | Workers ran the module's Python instead of the venv's. `slurm_train_4gpu.sh` now launches through `python -m torch.distributed.run`; `MTR_ENV_SETUP` must point at the setup file. |
+| `ModuleNotFoundError: No module named 'easydict'` inside a job | Workers ran the module's Python instead of the venv's. The launchers (`slurm_train_4gpu.sh`, `slurm_train_16gpu.sh`) start workers through `python -m torch.distributed.run`; `MTR_ENV_SETUP` must point at the setup file. |
+| The log says `data_parallel_size: 2` or `total_batch_size` is not 80 | The job ran on 1 node (4 GPUs) instead of 4. Use `slurm_train_16gpu.sh` with `--nodes=4 --gpus-per-node=4`. |
 | Job fails after about a minute with "out of memory" | 24-layer model on 40 GB GPUs. Add `--constraint="gpu&hbm80g"`. |
 | A debug job stays `PD (QOSMaxJobsPerUserLimit)` | The debug queue runs 2 jobs per user at a time. It starts when one finishes. |
 | A job never starts and shows `(JobHeldUser)` | It was put on hold. `scontrol release <jobid>`. |
