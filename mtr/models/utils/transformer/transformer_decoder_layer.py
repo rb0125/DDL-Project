@@ -16,6 +16,7 @@ import torch.nn.functional as F
 from .transformer_encoder_layer import _get_activation_fn
 from .multi_head_attention_local import MultiheadAttentionLocal
 from .multi_head_attention import MultiheadAttention
+from mtr.utils import tensor_parallel
 
 
 class TransformerDecoderLayer(nn.Module):
@@ -100,15 +101,26 @@ class TransformerDecoderLayer(nn.Module):
             _type_: _description_
         """
         num_queries, bs, n_model = tgt.shape
+
+        # Under tensor parallelism, projections that read the same tensor share one
+        # copy_to_tp_region so their gradients need a single backward all-reduce:
+        #   query_pos -> sa_qpos / sa_kpos / ca_qpos,  tgt -> sa q/k/v content,
+        #   memory -> ca_kcontent / ca_v.
+        # Residual connections keep using the original tensors. No-op without TP.
+        tp_fused = getattr(self, 'tensor_parallel', False)
+        if tp_fused and query_pos is not None:
+            query_pos = tensor_parallel.copy_to_tp_region(query_pos)
+
         # ========== Begin of Self-Attention =============
         if not self.rm_self_attn_decoder:
             # Apply projections here
             # shape: num_queries x batch_size x 256
-            q_content = self.sa_qcontent_proj(tgt)      # target is the input of the first decoder layer. zero by default.
+            tgt_in = tensor_parallel.copy_to_tp_region(tgt) if tp_fused else tgt
+            q_content = self.sa_qcontent_proj(tgt_in)      # target is the input of the first decoder layer. zero by default.
             q_pos = self.sa_qpos_proj(query_pos)
-            k_content = self.sa_kcontent_proj(tgt)
+            k_content = self.sa_kcontent_proj(tgt_in)
             k_pos = self.sa_kpos_proj(query_pos)
-            v = self.sa_v_proj(tgt)
+            v = self.sa_v_proj(tgt_in)
 
             # NOTE: don't overwrite n_model here; under tensor parallelism q_content only
             # holds this rank's heads, while n_model must stay the full width of tgt below
@@ -139,6 +151,8 @@ class TransformerDecoderLayer(nn.Module):
 
         if self.use_local_attn and memory_valid_mask is not None:
             valid_memory = memory[memory_valid_mask]
+            if tp_fused:
+                valid_memory = tensor_parallel.copy_to_tp_region(valid_memory)
 
             k_content_valid = self.ca_kcontent_proj(valid_memory)
             k_content = memory.new_zeros(memory.shape[0], k_content_valid.shape[-1])
@@ -153,8 +167,9 @@ class TransformerDecoderLayer(nn.Module):
             k_pos = pos.new_zeros(memory.shape[0], k_pos_valid.shape[-1])
             k_pos[memory_valid_mask] = k_pos_valid
         else:
-            k_content = self.ca_kcontent_proj(memory)
-            v = self.ca_v_proj(memory)
+            memory_in = tensor_parallel.copy_to_tp_region(memory) if tp_fused else memory
+            k_content = self.ca_kcontent_proj(memory_in)
+            v = self.ca_v_proj(memory_in)
             k_pos = self.ca_kpos_proj(pos)
 
         # For the first decoder layer, we concatenate the positional embedding predicted from

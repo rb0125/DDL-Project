@@ -254,10 +254,16 @@ def is_sharded_param(param):
 # ---------------------------------------------------------------------------
 
 class ColumnParallelLinear(nn.Module):
-    """Y = X A^T + b with A split along its output dim. Input replicated, output sharded."""
+    """Y = X A^T + b with A split along its output dim. Input replicated, output sharded.
 
-    def __init__(self, linear: nn.Linear, num_chunks=1):
+    With `input_is_copied=True` the caller has already passed the input through
+    `copy_to_tp_region`. Several projections of the same tensor then share one
+    backward all-reduce (autograd sums their gradients first) instead of one each.
+    """
+
+    def __init__(self, linear: nn.Linear, num_chunks=1, input_is_copied=False):
         super().__init__()
+        self.input_is_copied = input_is_copied
         out_features = linear.out_features
         assert out_features % (num_chunks * _TP_SIZE) == 0, \
             f'out_features={out_features} is not divisible by tp_size={_TP_SIZE}'
@@ -267,7 +273,9 @@ class ColumnParallelLinear(nn.Module):
         self.bias = _new_param(linear.bias, 0, num_chunks) if linear.bias is not None else None
 
     def forward(self, x):
-        return F.linear(copy_to_tp_region(x), self.weight, self.bias)
+        if not self.input_is_copied:
+            x = copy_to_tp_region(x)
+        return F.linear(x, self.weight, self.bias)
 
     def extra_repr(self):
         return f'in_features={self.in_features}, out_features(local)={self.out_features}, tp_size={_TP_SIZE}'
@@ -329,6 +337,8 @@ def _shard_encoder_layer(layer, logger=None):
 
     if isinstance(layer.self_attn, MultiheadAttentionLocal):
         _shard_attention(layer.self_attn, layer.self_attn.embed_dim // _TP_SIZE)
+        # the encoder layer copies src/pos once for q, k and v (one fused backward all-reduce)
+        layer.self_attn.tp_inputs_copied = True
     elif logger is not None:
         logger.info('[TP] encoder uses global attention (USE_LOCAL_ATTN=False): only its FFN is sharded')
 
@@ -339,14 +349,18 @@ def _shard_encoder_layer(layer, logger=None):
 def _shard_decoder_layer(layer):
     assert layer.nhead % _TP_SIZE == 0, f'nhead={layer.nhead} is not divisible by tp_size={_TP_SIZE}'
 
+    # Projections that read the same tensor share one copy_to_tp_region, done once in the
+    # layer's forward (TransformerDecoderLayer.forward): tgt -> sa q/k/v content, query_pos ->
+    # sa q/k pos + ca q pos, memory -> ca k content + v. The rest copy their own input.
     if not layer.rm_self_attn_decoder:
         for name in ['sa_qcontent_proj', 'sa_qpos_proj', 'sa_kcontent_proj', 'sa_kpos_proj', 'sa_v_proj']:
-            setattr(layer, name, ColumnParallelLinear(getattr(layer, name)))
+            setattr(layer, name, ColumnParallelLinear(getattr(layer, name), input_is_copied=True))
         _shard_attention(layer.self_attn, layer.sa_qcontent_proj.out_features)
 
     for name in ['ca_qcontent_proj', 'ca_qpos_proj', 'ca_kcontent_proj', 'ca_kpos_proj',
                  'ca_v_proj', 'ca_qpos_sine_proj']:
-        setattr(layer, name, ColumnParallelLinear(getattr(layer, name)))
+        fused = name in ('ca_qpos_proj', 'ca_kcontent_proj', 'ca_v_proj')
+        setattr(layer, name, ColumnParallelLinear(getattr(layer, name), input_is_copied=fused))
     # cross-attn works on [content, sine-pos] concatenated per head => embed_dim = 2 * d_model
     _shard_attention(layer.cross_attn, 2 * layer.ca_qcontent_proj.out_features)
 
@@ -354,6 +368,7 @@ def _shard_decoder_layer(layer):
 
     layer.linear1 = ColumnParallelLinear(layer.linear1)
     layer.linear2 = RowParallelLinear(layer.linear2)
+    layer.tensor_parallel = True
 
 
 def apply_tensor_parallel(model, logger=None):

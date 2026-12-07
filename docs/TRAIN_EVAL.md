@@ -39,3 +39,5 @@ Notes:
 - Checkpoints always store the full, un-sharded weights. Any checkpoint can therefore be evaluated or fine-tuned with any `tp_size`, including 1.
 - Resuming the optimizer state requires the same `tp_size` it was saved with. Otherwise only the weights are loaded.
 - With `USE_LOCAL_ATTN: False`, the encoder's global attention is not sharded; only its FFN is.
+- Projections that read the same tensor share one gradient all-reduce (for example the q/k/v content projections of `tgt`). Per layer that leaves 4–5 all-reduces in the encoder and about 10 in the decoder, down from 6 and 15.
+- `--tf32` enables TF32 matmul on A100s (faster, slightly lower precision). Use the same setting for every method being compared.

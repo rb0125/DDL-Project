@@ -117,16 +117,27 @@ def check_case(name, layer_full, run_fn, inputs, rank, dev):
 
     in_ref, in_par = clone_inputs(), clone_inputs()
     y_ref = run_fn(ref.layer, in_ref)
-    y_par = run_fn(par.layer, in_par)
-
     g = torch.randn_like(y_ref)
     y_ref.backward(g)
-    y_par.backward(g)
+
+    # count the TP all-reduces of one forward + backward pass of the sharded layer
+    calls, original_all_reduce = [0], dist.all_reduce
+
+    def counting_all_reduce(*args, **kwargs):
+        calls[0] += 1
+        return original_all_reduce(*args, **kwargs)
+
+    dist.all_reduce = counting_all_reduce
+    try:
+        y_par = run_fn(par.layer, in_par)
+        y_par.backward(g)
+    finally:
+        dist.all_reduce = original_all_reduce
 
     ok = True
     err = (y_ref - y_par).abs().max().item()
     ok &= torch.allclose(y_ref, y_par, atol=ATOL, rtol=RTOL)
-    msgs = [f'out max|diff|={err:.2e}']
+    msgs = [f'all-reduces={calls[0]}', f'out max|diff|={err:.2e}']
 
     in_worst = 0.0
     for a, b in zip(in_ref, in_par):

@@ -39,6 +39,9 @@ def parse_config():
     parser.add_argument('--launcher', choices=['none', 'pytorch', 'slurm'], default='none')
     parser.add_argument('--tcp_port', type=int, default=18888, help='tcp port for distrbuted training')
     parser.add_argument('--without_sync_bn', action='store_true', default=False, help='whether to use sync bn')
+    parser.add_argument('--tf32', action='store_true', default=False,
+                        help='allow TF32 for CUDA matmul/cuDNN (faster on A100, slightly lower precision); '
+                             'use the same setting for every method being compared')
     parser.add_argument('--tp_size', type=int, default=1,
                         help='tensor parallel size: number of GPUs that split each transformer layer '
                              '(the remaining world_size // tp_size factor is data parallel)')
@@ -133,6 +136,10 @@ def main():
         # build the tensor-parallel / data-parallel process groups (no-op for tp_size=1)
         tensor_parallel.initialize_model_parallel(args.tp_size)
 
+    if args.tf32:
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+
     # Pure DDP uses the default group; with tensor parallelism the DP group holds one rank
     # per TP group, and ranks of the same TP group share a mini-batch.
     dist_context = get_distributed_context(dp_group=tensor_parallel.get_dp_group())
@@ -169,6 +176,7 @@ def main():
     if dist_train:
         logger.info('total_batch_size: %d' % (data_parallel_size * args.batch_size))
         logger.info('tensor_parallel_size: %d, data_parallel_size: %d' % (args.tp_size, data_parallel_size))
+    logger.info('CUDA matmul TF32: %s, cuDNN TF32: %s' % (torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32))
     for key, val in vars(args).items():
         logger.info('{:16} {}'.format(key, val))
     log_config_to_file(cfg, logger=logger)
@@ -303,6 +311,13 @@ def main():
     if benchmark is not None:
         result = benchmark.finish(validation_metrics=validation_metrics)
         if dist_context.global_rank == 0:
+            # The benchmark counts data-parallel replicas ('gpu_count'); under tensor
+            # parallelism each replica spans tp_size GPUs, so record the real layout too.
+            result.update(
+                tensor_parallel_size=args.tp_size, data_parallel_size=dist_context.dp_world_size,
+                physical_gpu_count=dist_context.world_size,
+                matmul_tf32=torch.backends.cuda.matmul.allow_tf32,
+            )
             benchmark_path = Path(args.benchmark_output)
             if start_epoch > 0:
                 # A resumed segment must not overwrite an earlier benchmark.

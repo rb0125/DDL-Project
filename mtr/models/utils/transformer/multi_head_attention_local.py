@@ -91,7 +91,7 @@ class MultiheadAttentionLocal(nn.Module):
         _b = self.in_proj_bias[start:end]
         # identity in forward; if this module was sharded for tensor parallelism the
         # backward all-reduces the input grad over the TP group
-        if getattr(self, 'tensor_parallel', False):
+        if getattr(self, 'tensor_parallel', False) and not getattr(self, 'tp_inputs_copied', False):
             t = tensor_parallel.copy_to_tp_region(t)
         t = F.linear(t, _w, _b)
         return t
