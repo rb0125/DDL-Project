@@ -7,7 +7,7 @@ Help the user run one tensor-parallel (TP) training job of Motion Transformer (M
 | | |
 |---|---|
 | Model | 24 encoder + 24 decoder layers (`tools/cfgs/waymo/mtr_24e24d_full.yaml`) |
-| Data | 20% of Waymo Motion v1.3.1 (first 200 training files, 97,631 scenarios) |
+| Data | 20% of Waymo Motion v1.3.1, taken as every 5th scenario of the full training set (`DATA_CONFIG.SAMPLE_INTERVAL.train 5`, 97,399 of 486,995), as in the original MTR 20% config. The full dataset must be downloaded and preprocessed. |
 | Epochs | 20 |
 | GPUs | 4 nodes, 16 GPUs (80 GB A100) |
 | Parallelism | `--tp_size 2`: 2-way tensor parallel × 8-way data parallel (DDP) |

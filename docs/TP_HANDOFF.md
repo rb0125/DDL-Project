@@ -8,7 +8,7 @@ How to run the tensor-parallel (TP) MTR training on NERSC Perlmutter, from a fre
 |---|---|
 | Branch | `tensor-parallel` of `rb0125/DDL-Project` |
 | Model | 24 encoder + 24 decoder layers: `tools/cfgs/waymo/mtr_24e24d_full.yaml` |
-| Data | 20% of Waymo Motion v1.3.1: the first 200 training files, 97,631 scenarios |
+| Data | 20% of Waymo Motion v1.3.1, chosen the way the original MTR config does it: every 5th scenario of the full training set (97,399 of 486,995) |
 | Epochs | 20 |
 | GPUs | **4 nodes, 16 GPUs** (80 GB A100): 2-way tensor parallel × 8-way data parallel (DDP) |
 | Global batch | 80 |
@@ -43,7 +43,7 @@ module load pytorch/2.6.0
 source $SCRATCH/mtr-venv/bin/activate
 export NERSC_ACCOUNT=m4431_g
 export MTR_REPO=$SCRATCH/DDL-Project
-export MTR_DATA=$SCRATCH/waymo_processed_20pct
+export MTR_DATA=$SCRATCH/waymo_processed_full
 export MTR_ENV_SETUP=$SCRATCH/mtr_env.sh
 EOF
 cat $SCRATCH/mtr_env.sh
@@ -101,17 +101,17 @@ source ~/.bashrc
 gcloud auth login --no-launch-browser
 ```
 
-Open the printed link in a browser, sign in with the Google account that accepted the Waymo license, and paste the code back. Then download (about 125 GB, a few minutes, the screen stays quiet while copying):
+Open the printed link in a browser, sign in with the Google account that accepted the Waymo license, and paste the code back. Then download the full dataset (about 470 GB, 5–15 minutes, the screen stays quiet while copying). All of it is needed, because the 20% is taken as every 5th scenario across the whole set:
 
 ```bash
 B=gs://waymo_open_dataset_motion_v_1_3_1/uncompressed/scenario
-mkdir -p $SCRATCH/waymo_raw_20pct/scenario/training $SCRATCH/waymo_raw_20pct/scenario/validation
-gcloud storage cp -n "$B/training/training.tfrecord-00[0-1][0-9][0-9]-of-01000" $SCRATCH/waymo_raw_20pct/scenario/training/ 2>&1 | tail -2
-gcloud storage cp -n "$B/validation/validation.tfrecord-*-of-00150" $SCRATCH/waymo_raw_20pct/scenario/validation/ 2>&1 | tail -2
-echo "training files: $(ls $SCRATCH/waymo_raw_20pct/scenario/training | wc -l)   validation files: $(ls $SCRATCH/waymo_raw_20pct/scenario/validation | wc -l)"
+mkdir -p $SCRATCH/waymo_raw/scenario/training $SCRATCH/waymo_raw/scenario/validation
+gcloud storage cp -n "$B/training/training.tfrecord-*-of-01000" $SCRATCH/waymo_raw/scenario/training/ 2>&1 | tail -2
+gcloud storage cp -n "$B/validation/validation.tfrecord-*-of-00150" $SCRATCH/waymo_raw/scenario/validation/ 2>&1 | tail -2
+echo "training files: $(ls $SCRATCH/waymo_raw/scenario/training | wc -l)   validation files: $(ls $SCRATCH/waymo_raw/scenario/validation | wc -l)"
 ```
 
-**Check:** `training files: 200   validation files: 150`.
+**Check:** `training files: 1000   validation files: 150`. If the count is short, run the two `gcloud storage cp` lines again; `-n` skips files that are already there.
 
 ## Step 5: Preprocessing environment
 
@@ -134,18 +134,18 @@ Get an interactive GPU node:
 
 ```bash
 source $SCRATCH/mtr_env.sh
-salloc --nodes=1 --constraint=gpu --gpus=4 --qos=interactive --time=01:00:00 --account=$NERSC_ACCOUNT
+salloc --nodes=1 --constraint=gpu --gpus=4 --qos=interactive --time=01:30:00 --account=$NERSC_ACCOUNT
 ```
 
-Wait for the prompt to show a node name such as `nid001234`. **On the GPU node**, preprocess (about 6 minutes, quiet until each progress bar finishes):
+Wait for the prompt to show a node name such as `nid001234`. **On the GPU node**, preprocess (about 20 minutes, quiet until each progress bar finishes):
 
 ```bash
 cd $SCRATCH/DDL-Project/mtr/datasets/waymo
-CUDA_VISIBLE_DEVICES= $SCRATCH/waymo-env/bin/python -c "import sys; from data_preprocess import create_infos_from_protos as f; f(sys.argv[1], sys.argv[2], num_workers=48)" $SCRATCH/waymo_raw_20pct/scenario $SCRATCH/waymo_processed_20pct 2>&1 | grep -v "cuda\|CUDA\|Executor\|Placeholder\|NVRM\|GCC version\|nformation for host\|^\"$\|^\s*$"
-echo "train: $(ls $SCRATCH/waymo_processed_20pct/processed_scenarios_training | wc -l)   val: $(ls $SCRATCH/waymo_processed_20pct/processed_scenarios_validation | wc -l)"
+CUDA_VISIBLE_DEVICES= $SCRATCH/waymo-env/bin/python -c "import sys; from data_preprocess import create_infos_from_protos as f; f(sys.argv[1], sys.argv[2], num_workers=48)" $SCRATCH/waymo_raw/scenario $SCRATCH/waymo_processed_full 2>&1 | grep -v "cuda\|CUDA\|Executor\|Placeholder\|NVRM\|GCC version\|nformation for host\|^\"$\|^\s*$"
+echo "train: $(ls $SCRATCH/waymo_processed_full/processed_scenarios_training | wc -l)   val: $(ls $SCRATCH/waymo_processed_full/processed_scenarios_validation | wc -l)"
 ```
 
-**Check:** `train: 97631   val: 44097`.
+**Check:** `train: 486995   val: 44097`.
 
 Still on the GPU node, build the CUDA extensions, then leave the node:
 
@@ -160,11 +160,11 @@ exit
 
 ## Step 7: Short test on 4 nodes (about 10 minutes)
 
-The same setup as the real run, on 4% of the data for one epoch. It confirms that the 16-GPU job works and measures the step time.
+The same setup as the real run, on a small sample of the data (every 125th scenario) for one epoch. It confirms that the 16-GPU job works and measures the step time.
 
 ```bash
 source $SCRATCH/mtr_env.sh && cd $MTR_REPO && mkdir -p $SCRATCH/mtr_bench
-JT=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=debug --time=00:20:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" tools/scripts/slurm_train_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 80 --epochs 1 --workers 4 --extra_tag tp24_test16 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 5 --benchmark_output $SCRATCH/mtr_bench/tp24_test16.json --set DATA_CONFIG.DATA_ROOT $MTR_DATA DATA_CONFIG.SAMPLE_INTERVAL.train 25)
+JT=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=debug --time=00:20:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" tools/scripts/slurm_train_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 80 --epochs 1 --workers 4 --extra_tag tp24_test16 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 5 --benchmark_output $SCRATCH/mtr_bench/tp24_test16.json --set DATA_CONFIG.DATA_ROOT $MTR_DATA DATA_CONFIG.SAMPLE_INTERVAL.train 125)
 echo "test job: $JT"
 squeue -j $JT -o "%.10i %.6D %.4t %R"
 ```
@@ -184,7 +184,7 @@ grep -al "Traceback" slurm-$JT.out
 - state `COMPLETED`, `NNodes` 4;
 - `total_batch_size: 80` and `tensor_parallel_size: 2, data_parallel_size: 8`;
 - `[TP] tp_size=2, dp_size=8: sharded 24 encoder layers and 48 decoder layers`;
-- `average_optimizer_step_ms` around 1,700–2,100. The full run takes 24,420 × that ÷ 3,600,000 hours;
+- `average_optimizer_step_ms` around 1,700–2,100. The full run takes 24,360 × that ÷ 3,600,000 hours;
 - the last command prints nothing.
 
 If the job failed, do not go on. Send `tail -40 slurm-$JT.out` to the team.
@@ -193,7 +193,7 @@ If the job failed, do not go on. Send `tail -40 slurm-$JT.out` to the team.
 
 ```bash
 source $SCRATCH/mtr_env.sh && cd $MTR_REPO && mkdir -p $SCRATCH/mtr_bench
-J=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=regular --time=24:00:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" tools/scripts/slurm_train_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 80 --epochs 20 --workers 8 --extra_tag tp24_20pct_e20 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 10 --benchmark_output $SCRATCH/mtr_bench/tp24_20pct_e20.json --set DATA_CONFIG.DATA_ROOT $MTR_DATA)
+J=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=regular --time=24:00:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" tools/scripts/slurm_train_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 80 --epochs 20 --workers 8 --extra_tag tp24_20pct_e20 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 10 --benchmark_output $SCRATCH/mtr_bench/tp24_20pct_e20.json --set DATA_CONFIG.DATA_ROOT $MTR_DATA DATA_CONFIG.SAMPLE_INTERVAL.train 5)
 echo "training job: $J"
 scontrol update JobId=$J MailType=BEGIN,END,FAIL
 squeue --me -o "%.10i %.12j %.6D %.4t %.10M %.20S %R"
@@ -214,6 +214,7 @@ squeue --me -o "%.10i %.12j %.6D %.4t %.10M %.20S %R"
 | `--not_eval_with_train --skip_final_eval` | No validation scoring during this run |
 | `--benchmark_output ...` | Step time, throughput and GPU memory, written as JSON at the end |
 | `--set DATA_CONFIG.DATA_ROOT ...` | Location of the processed data. `--set` must be last. |
+| `DATA_CONFIG.SAMPLE_INTERVAL.train 5` | Train on every 5th scenario: the 20% subset, 97,399 scenarios. Without it the run would use 100% of the data and take five times as long. |
 
 ## Step 9: Monitor
 
@@ -229,7 +230,7 @@ grep -aq Traceback slurm-$J.out 2>/dev/null && echo "ERROR: run  tail -40 slurm-
 ```
 
 - `PENDING` means waiting in the queue; `RUNNING` means training.
-- `epoch: 7/20` is the current epoch (counted from 0), `cur_iter=…/1221` the step in it, `time_cost(all): spent/left` the time used and remaining.
+- `epoch: 7/20` is the current epoch (counted from 0), `cur_iter=…/1218` the step in it. If the total is about 6,100 instead of 1,218, the sample-interval setting is missing: cancel the job and submit the step 8 command as written, `time_cost(all): spent/left` the time used and remaining.
 - A checkpoint file appears after every finished epoch, about every 35–40 minutes.
 
 If the job stops before epoch 20 (`TIMEOUT`, `FAILED`, `NODE_FAIL`), submit the step 8 command again unchanged. It continues from the last finished epoch.
