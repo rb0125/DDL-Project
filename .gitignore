@@ -16,3 +16,4 @@ data/
 !tools/cfgs/waymo/mtr+20_percent_data.yaml
 !tools/cfgs/waymo/mrt+100_percent_data.yaml
 !tools/cfgs/waymo/mtr_24e24d_full.yaml
+!tools/cfgs/waymo/mtr_12e12d.yaml
