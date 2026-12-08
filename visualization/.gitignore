@@ -1,0 +1,7 @@
+__pycache__/
+*.mp4
+*.gif
+*.pkl
+*.pth
+*.tfrecord*
+/outputs/

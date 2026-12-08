@@ -1,0 +1,15 @@
+{
+  "title": "Standard MTR · matched eight-GPU benchmark",
+  "source": "PP handoff at 316db12 · Perlmutter job 62295218",
+  "gpu_count": 8,
+  "node_count": 2,
+  "global_batch": 16,
+  "warmup_steps": 10,
+  "measured_steps": 50,
+  "workload": "65.8M parameters · same ordered batches and nodes",
+  "runs": {
+    "ddp": {"step_ms": 307.87, "peak_allocated_gib": 5.63},
+    "pp": {"step_ms": 404.33, "peak_allocated_gib": 4.01},
+    "tp": null
+  }
+}
