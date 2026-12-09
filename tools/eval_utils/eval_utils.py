@@ -13,7 +13,8 @@ import tqdm
 from mtr.utils import common_utils, tensor_parallel
 
 
-def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, save_to_file=False, result_dir=None, logger_iter_interval=50):
+def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, save_to_file=False,
+                   result_dir=None, logger_iter_interval=50, predictions_only=False):
     result_dir.mkdir(parents=True, exist_ok=True)
 
     final_output_dir = result_dir / 'final_result' / 'data'
@@ -25,7 +26,7 @@ def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, sa
     logger.info('*************** EPOCH %s EVALUATION *****************' % epoch_id)
     # NOTE: a tensor-parallel model must not be wrapped in a world-sized DDP here: DDP would
     # broadcast rank 0's weight shards to every rank. Inference needs no gradient sync anyway.
-    if dist_test and not tensor_parallel.is_enabled():
+    if dist_test and not predictions_only and not tensor_parallel.is_enabled():
         if not isinstance(model, torch.nn.parallel.DistributedDataParallel):
             num_gpus = torch.cuda.device_count()
             local_rank = cfg.LOCAL_RANK % num_gpus
@@ -65,7 +66,8 @@ def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, sa
     if dist_test:
         logger.info(f'Total number of samples before merging from multiple GPUs: {len(pred_dicts)}')
         pred_dicts = common_utils.merge_results_dist(pred_dicts, len(dataset), tmpdir=result_dir / 'tmpdir')
-        logger.info(f'Total number of samples after merging from multiple GPUs (removing duplicate): {len(pred_dicts)}')
+        if cfg.LOCAL_RANK == 0:
+            logger.info('Total number of samples after distributed merge: %d', len(pred_dicts))
 
     logger.info('*************** Performance of EPOCH %s *****************' % epoch_id)
     sec_per_example = (time.time() - start_time) / len(dataloader.dataset)
@@ -76,8 +78,12 @@ def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, sa
 
     ret_dict = {}
 
-    with open(result_dir / 'result.pkl', 'wb') as f:
+    prediction_file = result_dir / 'result.pkl'
+    with prediction_file.open('wb') as f:
         pickle.dump(pred_dicts, f)
+    if predictions_only:
+        logger.info('Predictions saved to %s for separate scoring', prediction_file)
+        return ret_dict
 
     result_str, result_dict = dataset.evaluation(
         pred_dicts,

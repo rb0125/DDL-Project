@@ -1,4 +1,11 @@
-# Motion Transformer (MTR): A Strong Baseline for Multimodal Motion Prediction in Autonomous Driving
+# Tensor-parallel Motion Transformer
+
+This Rutgers Distributed Deep Learning project used 2-way tensor parallelism with eight data-parallel replicas to train the 24-encoder, 24-decoder MTR model on 16 A100s. The 20-epoch production run finished in **13 h 08 min 53 s** and used **52.59 GPU node-hours**. It used every fifth Waymo training scene and exported epoch-20 predictions for all **44,097 validation scenes**.
+
+- [Production results and shared prediction files](docs/PRODUCTION_RESULTS.md)
+- [Perlmutter setup, production launch, and validation commands](docs/TP_HANDOFF.md)
+
+## Upstream MTR
 
 
 ![teaser](docs/mtr_demo.png)
@@ -52,7 +59,7 @@ Predicting multimodal future behavior of traffic participants is essential for r
 - [Training & Evaluation](docs/TRAIN_EVAL.md)
 
 
-## Main Results
+## Upstream published results
 
 #### Performance on the validation set of Waymo Open Motion Dataset
 |  Model  |  Training Set | minADE | minFDE | Miss Rate | mAP |

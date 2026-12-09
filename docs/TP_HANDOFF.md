@@ -12,11 +12,12 @@ How to run the tensor-parallel (TP) MTR training on NERSC Perlmutter, from a fre
 | Epochs | 20 |
 | GPUs | **4 nodes, 16 GPUs** (80 GB A100): 2-way tensor parallel × 8-way data parallel (DDP) |
 | Global batch | 80 |
-| Time and cost | about 12–14 hours, about 50–55 GPU node-hours (estimate; step 7 measures it) |
+| Recorded production time and cost | Job `62822749` completed in 13 h 08 min 53 s and used 52.59 GPU node-hours |
+| Validation predictions | Job `62932460` exported all 44,097 validation scenes from the epoch-20 checkpoint |
 
 `--tp_size 2` splits every transformer layer over 2 GPUs. The 16 GPUs form 8 such pairs, and DDP averages gradients between the pairs automatically. There is no separate DDP flag.
 
-Check the project's GPU balance in [Iris](https://iris.nersc.gov) before step 8.
+The [production results](PRODUCTION_RESULTS.md) cover the complete training jobs and shared prediction files. Check the project's GPU balance in [Iris](https://iris.nersc.gov) before step 8.
 
 ## Rules
 
@@ -193,7 +194,7 @@ If the job failed, do not go on. Send `tail -40 slurm-$JT.out` to the team.
 
 ```bash
 source $SCRATCH/mtr_env.sh && cd $MTR_REPO && mkdir -p $SCRATCH/mtr_bench
-J=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=regular --time=24:00:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" tools/scripts/slurm_train_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 80 --epochs 20 --workers 8 --extra_tag tp24_20pct_e20 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 10 --benchmark_output $SCRATCH/mtr_bench/tp24_20pct_e20.json --set DATA_CONFIG.DATA_ROOT $MTR_DATA DATA_CONFIG.SAMPLE_INTERVAL.train 5)
+J=$(sbatch --parsable --account=$NERSC_ACCOUNT --qos=regular --time=22:00:00 --nodes=4 --gpus-per-node=4 --constraint="gpu&hbm80g" tools/scripts/slurm_train_16gpu.sh tools/cfgs/waymo/mtr_24e24d_full.yaml --tp_size 2 --tf32 --batch_size 80 --epochs 20 --workers 8 --extra_tag tp24_20pct_e20 --not_eval_with_train --skip_final_eval --benchmark_warmup_steps 10 --benchmark_output $SCRATCH/mtr_bench/tp24_20pct_e20.json --set DATA_CONFIG.DATA_ROOT $MTR_DATA DATA_CONFIG.SAMPLE_INTERVAL.train 5)
 echo "training job: $J"
 scontrol update JobId=$J MailType=BEGIN,END,FAIL
 squeue --me -o "%.10i %.12j %.6D %.4t %.10M %.20S %R"
@@ -205,7 +206,7 @@ squeue --me -o "%.10i %.12j %.6D %.4t %.10M %.20S %R"
 |---|---|
 | `--nodes=4 --gpus-per-node=4` | 4 nodes with 4 GPUs each: 16 GPUs |
 | `--constraint="gpu&hbm80g"` | 80 GB GPUs. This model runs out of memory on 40 GB GPUs. |
-| `--qos=regular --time=24:00:00` | Long-job queue, 24-hour limit |
+| `--qos=regular --time=22:00:00` | Regular queue, 22-hour limit for the production run |
 | `--tp_size 2` | 2-way tensor parallelism; the remaining factor of 8 is DDP |
 | `--tf32` | Faster matrix multiplication on A100s |
 | `--batch_size 80` | Global batch: 10 scenarios per pair of GPUs |
@@ -251,6 +252,28 @@ ls -lh $HOME/mtr_results/tp24_20pct_e20/
 **Check:** state `COMPLETED`, and `checkpoint_epoch_20.pth` is in the copied files.
 
 Send the team: the job number, `average_optimizer_step_ms`, `training_throughput_scenarios_per_second`, the GPU memory figures, `Elapsed`, and the per-epoch mean loss. In the JSON, `physical_gpu_count` (16) is the number of GPUs; `gpu_count` (8) counts the GPU pairs.
+
+## Step 11. Export validation predictions
+
+The completed comparison used the complete, consolidated epoch-20 model weights. The TP training checkpoint can load those weights on each inference GPU with the evaluator's default TP size of 1. Sixteen workers partition the scenes and merge the predictions after inference.
+
+```bash
+source "$SCRATCH/mtr_env.sh"
+cd "$MTR_REPO"
+CKPT="$MTR_REPO/output/waymo/mtr_24e24d_full/tp24_20pct_e20/ckpt/checkpoint_epoch_20.pth"
+sbatch --account "$NERSC_ACCOUNT" \
+  tools/scripts/slurm_export_predictions.sh tools/cfgs/waymo/mtr_24e24d_full.yaml \
+  "$CKPT" "$MTR_DATA" epoch20_tp
+```
+
+The launcher also runs with `bash` inside a four-node interactive allocation started from the repository root. It prints the location of the merged `result.pkl`. The completed TP prediction export is `/global/cfs/cdirs/m4431/mtr_visualization/tp_epoch20_result.pkl`. Pick scenes shared with the DDP and PP exports for plotting.
+
+To compute official Waymo metrics, use the Waymo TensorFlow environment on a CPU compute allocation. Set `PREDICTIONS` to a trusted local or team prediction file.
+
+```bash
+CUDA_VISIBLE_DEVICES='' "$SCRATCH/waymo-env/bin/python" mtr/datasets/waymo/waymo_eval.py \
+  --pred_infos "$PREDICTIONS"
+```
 
 ## If something goes wrong
 

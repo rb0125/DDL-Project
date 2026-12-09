@@ -73,7 +73,7 @@ class MotionTransformer(nn.Module):
 
         return it, epoch
 
-    def load_params_from_file(self, filename, logger, to_cpu=False):
+    def load_params_from_file(self, filename, logger, to_cpu=False, strict=False):
         if not os.path.isfile(filename):
             raise FileNotFoundError
 
@@ -81,6 +81,10 @@ class MotionTransformer(nn.Module):
         loc_type = torch.device('cpu') if to_cpu else None
         checkpoint = torch.load(filename, map_location=loc_type)
         model_state_disk = tensor_parallel.shard_state_dict(self, checkpoint['model_state'])
+        if strict:
+            self.load_state_dict(model_state_disk, strict=True)
+            logger.info('==> Strictly loaded %d model entries', len(model_state_disk))
+            return checkpoint.get('it', 0.0), checkpoint.get('epoch', -1)
 
         version = checkpoint.get("version", None)
         if version is not None:

@@ -4,6 +4,8 @@
 # All Rights Reserved
 
 
+import pickle
+
 import numpy as np
 import tensorflow as tf
 import os
@@ -250,8 +252,16 @@ def waymo_evaluation(pred_dicts, top_k=-1, eval_second=8, num_modes_for_eval=6):
     return result_dict, result_format_str
 
 
+class PredictionUnpickler(pickle.Unpickler):
+    """Read trusted NumPy 2 prediction files in the NumPy 1 metrics environment."""
+
+    def find_class(self, module, name):
+        if module in ('numpy._core.multiarray', 'numpy._core.numeric'):
+            module = module.replace('numpy._core.', 'numpy.core.')
+        return super().find_class(module, name)
+
+
 def main():
-    import pickle
     import argparse
     parser = argparse.ArgumentParser(description='arg parser')
     parser.add_argument('--pred_infos', type=str, default=None, help='pickle file')
@@ -263,7 +273,8 @@ def main():
     print(args)
 
     assert args.eval_second in [3, 5, 8]
-    pred_infos = pickle.load(open(args.pred_infos, 'rb'))
+    with open(args.pred_infos, 'rb') as stream:
+        pred_infos = PredictionUnpickler(stream).load()
 
     result_format_str = ''
     print('Start to evaluate the waymo format results...')
