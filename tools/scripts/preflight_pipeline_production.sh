@@ -14,6 +14,9 @@ if [[ $bootstrap != - ]]; then
 fi
 balance=$4
 account=${5:-m4431_g}
+data_percent=${MTR_PP_DATA_PERCENT:-100}
+sample_interval=${MTR_PP_SAMPLE_INTERVAL:-1}
+qos=${MTR_PP_QOS:-preempt}
 config=tools/cfgs/waymo/mtr_24e24d_full.yaml
 for script in tools/scripts/{preflight_pipeline_production,slurm_train_pipeline_16gpu}.sh; do
     bash -n "$script"
@@ -21,7 +24,7 @@ done
 test -w "$(dirname "$run_dir")"
 python tools/train_pipeline.py --help >/dev/null
 python tools/test.py --help >/dev/null
-python - "$data" "$bootstrap" "$config" <<'PY'
+python - "$data" "$bootstrap" "$config" "$data_percent" "$sample_interval" <<'PY'
 import hashlib
 import json
 import logging
@@ -33,19 +36,21 @@ import torch
 sys.path.insert(0, 'tools')
 from mtr.config import cfg, cfg_from_yaml_file
 from mtr.datasets.waymo.waymo_dataset import WaymoDataset
-from pp_budget import PRODUCTION_DATASET_SIZE
+from pp_budget import production_dataset_size
 from pp_checkpoints import check_files, check_state, checkpoint_filename
 
-data, bootstrap, config = map(Path, sys.argv[1:])
+data, bootstrap, config = map(Path, sys.argv[1:4])
+sample_interval = int(sys.argv[5])
+train_size = production_dataset_size(int(sys.argv[4]), sample_interval)
 print(f'Python: {sys.executable}; PyTorch {torch.__version__}; CUDA build {torch.version.cuda}')
 if not torch.version.cuda or not torch.distributed.is_nccl_available():
     raise SystemExit('Training environment lacks the CUDA/NCCL build of PyTorch')
 cfg_from_yaml_file(config, cfg)
 cfg.DATA_CONFIG.DATA_ROOT = str(data)
-if (cfg.MODEL.CONTEXT_ENCODER.NUM_ATTN_LAYERS,
-        cfg.MODEL.MOTION_DECODER.NUM_DECODER_LAYERS,
-        cfg.DATA_CONFIG.SAMPLE_INTERVAL.train) != (24, 24, 1):
-    raise SystemExit('Unexpected production model or training sample interval')
+if (cfg.MODEL.CONTEXT_ENCODER.NUM_ATTN_LAYERS, cfg.MODEL.MOTION_DECODER.NUM_DECODER_LAYERS) != (24, 24):
+    raise SystemExit('Unexpected production model')
+cfg.DATA_CONFIG.SAMPLE_INTERVAL.train = sample_interval
+print(f'Training sample interval: {sample_interval}')
 for split in ('train', 'test'):
     dataset = WaymoDataset(cfg.DATA_CONFIG, training=(split == 'train'),
                            logger=logging.getLogger('production_preflight'))
@@ -57,13 +62,13 @@ for split in ('train', 'test'):
         if scenario.stat().st_size <= 0:
             raise SystemExit(f'Empty scenario file {scenario}')
     print(f'{split}: {len(infos):,} scenarios after filters; sampled first, middle and last PKLs')
-    if split == 'train' and len(infos) != PRODUCTION_DATASET_SIZE:
+    if split == 'train' and len(infos) != train_size:
         raise SystemExit(f'Unexpected filtered training scenario count: {len(infos):,}')
     del dataset, infos
 
 config_data = {key: cfg[key] for key in ('MODEL', 'DATA_CONFIG', 'OPTIMIZATION')}
 spec = {'config_sha256': hashlib.sha256(json.dumps(config_data, sort_keys=True).encode()).hexdigest(),
-        'dataset_size': PRODUCTION_DATASET_SIZE, 'batch_size': 80, 'microbatches': 2,
+        'dataset_size': train_size, 'batch_size': 80, 'microbatches': 2,
         'seed': 666, 'pipeline_replicas': 8, 'target_epochs': 20}
 if bootstrap == Path('-'):
     print('No pilot bootstrap requested; an empty run directory starts fresh')
@@ -83,8 +88,14 @@ resume_args=()
 if [[ $bootstrap != - ]]; then
     resume_args=(--bootstrap "$bootstrap")
 fi
+walltime_args=()
+if [[ -n ${MTR_PP_MAX_HOURS:-} ]]; then
+    walltime_args=(--max-hours "$MTR_PP_MAX_HOURS")
+fi
 python tools/submit_pipeline_production.py "$data" "$run_dir" \
-  --account "$account" --available-node-hours "$balance" "${resume_args[@]}" --slurm-test
+  --account "$account" --available-node-hours "$balance" --data-percent "$data_percent" \
+  --sample-interval "$sample_interval" \
+  --qos "$qos" "${resume_args[@]}" "${walltime_args[@]}" --slurm-test
 metrics_python=${MTR_WAYMO_METRICS_PYTHON:-python}
 if ! CUDA_VISIBLE_DEVICES='' "$metrics_python" mtr/datasets/waymo/waymo_eval.py --help >/dev/null; then
     printf 'Waymo metric dependencies are unavailable. Verify the separate metrics environment before launch.\n' >&2

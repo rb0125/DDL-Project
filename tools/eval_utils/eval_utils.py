@@ -24,7 +24,7 @@ def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, sa
     dataset = dataloader.dataset
 
     logger.info('*************** EPOCH %s EVALUATION *****************' % epoch_id)
-    if dist_test:
+    if dist_test and not predictions_only:
         if not isinstance(model, torch.nn.parallel.DistributedDataParallel):
             num_gpus = torch.cuda.device_count()
             local_rank = cfg.LOCAL_RANK % num_gpus
@@ -64,7 +64,8 @@ def eval_one_epoch(cfg, model, dataloader, epoch_id, logger, dist_test=False, sa
     if dist_test:
         logger.info(f'Total number of samples before merging from multiple GPUs: {len(pred_dicts)}')
         pred_dicts = common_utils.merge_results_dist(pred_dicts, len(dataset), tmpdir=result_dir / 'tmpdir')
-        logger.info(f'Total number of samples after merging from multiple GPUs (removing duplicate): {len(pred_dicts)}')
+        if cfg.LOCAL_RANK == 0:
+            logger.info('Total number of samples after distributed merge: %d', len(pred_dicts))
 
     logger.info('*************** Performance of EPOCH %s *****************' % epoch_id)
     sec_per_example = (time.time() - start_time) / len(dataloader.dataset)

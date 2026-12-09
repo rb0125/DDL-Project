@@ -1,21 +1,20 @@
 # Scalable Motion Prediction with Distributed Deep Learning
 
-This Rutgers Distributed Deep Learning project studies how to train and scale Motion Transformer (MTR) on the Waymo Open Motion Dataset (WOMD). The implemented pipeline parallelism (PP) path runs on eight NVIDIA A100 GPUs across two NERSC Perlmutter nodes. In matched experiments on 256 scenarios, distributed data parallelism (DDP) delivered 31–37% more throughput, while PP used 29–31% less peak allocated GPU memory.
+This Rutgers Distributed Deep Learning project studies how to train and scale Motion Transformer (MTR) on the Waymo Open Motion Dataset (WOMD). The completed pipeline-parallel (PP) production run used 16 NVIDIA A100 GPUs across four NERSC Perlmutter nodes and trained the 24-encoder, 24-decoder model for 20 epochs. It finished in 17 h 21 min 28 s and used 69.43 GPU node-hours. The team also completed a tensor-parallel (TP) run with the same model and training subset. [Production results and shared predictions](docs/PRODUCTION_RESULTS.md)
 
 The [PP handoff](docs/PP_HANDOFF.md) is the short guide for the team. [Aman’s DDP baseline](docs/DP_BASELINE.md) records the starting point, and the [upstream MTR README](README_UPSTREAM.md) retains the model’s original citations and published results.
 
 ## Scope and status
 
-MTR uses tracked agent trajectories and vectorized map features to predict multiple future trajectories. It takes 11 timestamps of history including the current frame and predicts 80 future timestamps at 10 Hz. The project uses structured motion scenarios. The local Waymo visualization scripts were developed separately and display recorded future trajectories.
+MTR uses tracked agent trajectories and vectorized map features to predict multiple future trajectories. It takes 11 timestamps of history including the current frame and predicts 80 future timestamps at 10 Hz. The project uses structured motion scenarios.
 
 | Area | Status |
 |---|---|
 | DDP control | Aman’s baseline was the starting point. An opt-in comparison mode adds a fixed scenario order and a fixed learning-rate segment. |
-| Pipeline parallelism | Two-stage fill-drain training verified on two, four, and eight GPUs. The eight-GPU run used four PP replicas across two nodes. |
-| Checkpointing | Restart and resume verified on two GPUs. Four- and eight-GPU checkpoint writes passed. Eight-GPU restart and resume is pending. |
+| Pipeline parallelism | Two-stage fill-drain training verified on two, four, and eight GPUs. Production used eight two-stage replicas across four nodes. |
+| Checkpointing | Resume verified on two GPUs and in the 16-GPU pilot. The production run wrote the full epoch-20 checkpoint at step 24,340. |
 | Performance | Matched DDP and PP comparisons completed for standard and scaled MTR on 256 training scenarios. |
-| Model quality | Official Waymo validation and PP checkpoint export are pending. |
-| Tensor parallelism and inference | The results here cover DDP and PP training. TP is a separate workstream and distributed inference was deferred. |
+| Validation | PP and TP exported predictions for all 44,097 validation scenes in job `62932460`. Official aggregate scores remain to be recorded. |
 
 ## Repository guide
 
@@ -30,6 +29,7 @@ MTR uses tracked agent trajectories and vectorized map features to predict multi
 | [tools/prepare_waymo_smoke.py](tools/prepare_waymo_smoke.py) | Builds bounded processed subsets from Scenario-format TFRecord shards. |
 | [tools/scripts/slurm_train_pipeline_8gpu.sh](tools/scripts/slurm_train_pipeline_8gpu.sh) | Two-node PP launcher with one `torchrun` agent per node. |
 | [tools/scripts/slurm_compare_ddp_pp_8gpu.sh](tools/scripts/slurm_compare_ddp_pp_8gpu.sh) | Paired same-allocation benchmark and separate DDP profiling pass. |
+| [tools/scripts/slurm_export_predictions.sh](tools/scripts/slurm_export_predictions.sh) | Distributed full-validation prediction export from a complete MTR checkpoint. |
 
 ## Pipeline design
 
@@ -134,7 +134,9 @@ sbatch --account=m4431_g --qos=regular --constraint=gpu \
   --raw-root "$RAW" --output "$PROCESSED" --split both --workers 32
 ```
 
-#### 16-GPU pipeline pilot and full training
+The successful preprocessing continuation, job `62714136`, took 28 min 59 s. It reused completed shard markers and finished all 1,000 training and 150 validation shards.
+
+#### 16-GPU pipeline pilot and production training
 
 See the [teammate production handoff](docs/PP_HANDOFF.md#launch-a-production-run) for a clean checkout, required inputs, a site preflight, launch and resume commands, and separate GPU inference and CPU Waymo scoring.
 
@@ -152,31 +154,31 @@ Once both jobs have completed, set `PILOT_DIR` to the directory printed by the s
 python tools/estimate_pipeline_budget.py "$PILOT_DIR"
 ```
 
-For production, use the budgeted four-node launcher below. The 20-epoch training target stays fixed across allocations. The loop retains full-epoch checkpoints, saves recovery checkpoints every 250 steps, and uses the remaining walltime for training even when a full next epoch does not fit. It reports end-to-end timing every 250 steps using the normal loss-logging boundary. It begins the final checkpoint up to three minutes before the allocation expires.
+For production, use the budgeted four-node launcher below. The example reproduces the final run's fresh start, training sample interval of 5, and 22-hour wall limit in the regular queue. The 20-epoch target stays fixed across allocations. The loop keeps full-epoch checkpoints and writes recovery checkpoints every 250 steps. It reports whole-loop timing every 250 steps and reserves up to three minutes to start the final checkpoint.
 
 ```bash
 cd "$HOME/DDL-Project"
 module load pytorch/2.6.0
 source "$HOME/.venvs/mtr-pp/bin/activate"
 DATA="$SCRATCH/waymo_mtr_v1_3_1_full"
-RUN="$SCRATCH/mtr_pp16_production"
-PILOT="$SCRATCH/mtr_pp16_pilot_PSVbcYbq/checkpoints/step-000040"
-bash tools/scripts/preflight_pipeline_production.sh "$DATA" "$RUN" "$PILOT" 39
+RUN="$SCRATCH/mtr_pp16_production_every5"
+BALANCE=189  # Set from Iris.
 python tools/submit_pipeline_production.py "$DATA" "$RUN" \
-  --available-node-hours 39 --bootstrap "$PILOT" --dry-run
+  --account m4431_g --data-percent 20 --sample-interval 5 \
+  --qos regular --max-hours 22 --available-node-hours "$BALANCE" --dry-run
 ```
 
-Set the balance from Iris before each submission. Remove `--dry-run` after preflight passes to submit a preempt allocation on four 80 GB GPU nodes. The submitter protects three charged node-hours for validation and one for overhead. A surviving allocation can use the remaining balance at the discounted rate. A replacement allocation is admitted only if at least eight charged node-hours remain after reserves, since NERSC bills four nodes at full rate for the first two hours. Each attempt's charge is computed from its final Slurm allocation record. After an interruption, rerun the command with the same run directory, bootstrap path and precision option. The trainer automatically selects the latest complete checkpoint. Keep full-epoch checkpoints and their logs for comparisons even if training finishes partway through a later epoch.
+Remove `--dry-run` after the [login-node preflight](docs/PP_HANDOFF.md#preflight-and-submit) passes. The submitter reserves three charged node-hours for validation and one for overhead by default. It supports both `regular` and `preempt`; it uses the final Slurm allocation record and that job's queue to account for each attempt. After an interruption, rerun with the same data path, run directory, sample interval and precision option. The trainer selects the latest complete checkpoint.
 
-Plan to evaluate one full-epoch checkpoint on one GPU under `shared`. Three charged node-hours correspond to 12 hours on one GPU at the shared rate. For 44,097 scenarios that allows 10 hours for inference at roughly 1.23 scenarios per second, plus two hours for setup, output and metrics. Confirm the rate from the evaluation progress log. This is a planning estimate until the full validation path runs.
+The [validation handoff](docs/PP_HANDOFF.md#validate-a-full-epoch-checkpoint) shows how to merge the PP checkpoint and export predictions with the same distributed inference layout used for the completed run.
 
 The default `--tf32 auto` checks the first two upcoming batches twice in FP32 and once with CUDA matmul TF32. It compares loss, the global pre-clip gradient norm, and sampled post-clip gradients for both stages. The check restores RNG and model buffers and performs no optimizer updates. A finite discrepancy beyond the FP32 repeatability thresholds keeps TF32 off. The chosen precision is recorded and reused on resume. A passing startup check does not replace Waymo validation.
 
 Export the selected published checkpoint on CPU before evaluating. Use the same replica's encoder and decoder weights and running buffers. The evaluator explicitly requires every model key and tensor shape to match. If the training environment lacks TensorFlow, probe the separate `mtr-prep` environment with `CUDA_VISIBLE_DEVICES='' python mtr/datasets/waymo/waymo_eval.py --help`. For a combined preflight, set `MTR_WAYMO_METRICS_PYTHON` to the Python executable in a validated metrics environment.
 
 ```bash
-PP_CHECKPOINT="$RUN/checkpoints/step-030435"
-EXPORTED="$RUN/waymo-epoch-5.pth"
+PP_CHECKPOINT="$RUN/checkpoints/step-024340"
+EXPORTED="$RUN/pp_epoch20.pth"
 python tools/export_pipeline_checkpoint.py "$PP_CHECKPOINT" "$EXPORTED"
 # Run the following command in a separate GPU allocation.
 python tools/test.py --cfg_file tools/cfgs/waymo/mtr_24e24d_full.yaml \

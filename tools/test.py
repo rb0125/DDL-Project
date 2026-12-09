@@ -162,7 +162,8 @@ def main():
         total_gpus = 1
     else:
         total_gpus, cfg.LOCAL_RANK = getattr(common_utils, 'init_dist_%s' % args.launcher)(
-            args.tcp_port, args.local_rank, backend='nccl'
+            args.tcp_port, int(os.environ.get('LOCAL_RANK', args.local_rank)),
+            backend='gloo' if args.predictions_only else 'nccl',
         )
         dist_test = True
 

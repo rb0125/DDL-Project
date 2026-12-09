@@ -2,9 +2,9 @@
 
 ## Status for the team
 
-Production uses **16 GPUs on four Perlmutter nodes**. Each of eight data-parallel replicas has a two-stage pipeline with the encoder and decoder on the same node. The model has **24 encoder layers and 24 decoder layers**, a global batch of **80**, two microbatches per replica, and a **20-epoch schedule**. The full WOMD v1.3.1 processed dataset has **486,995 training scenarios** and **44,097 validation scenarios** after filtering. Each epoch has **6,087 optimizer steps** and drops the shuffled tail of 35 scenarios to keep batches at 80.
+Production job `62821892` completed **20 epochs** on **16 GPUs across four Perlmutter nodes**, taking **17 h 21 min 28 s** and **69.43 GPU node-hours**. Eight data-parallel replicas each used a two-stage encoder and decoder pipeline on the same node. The model has 24 encoder and 24 decoder layers. The global batch of 80 gives each replica two microbatches of five scenes.
 
-The original 16-GPU pilot trained from step 0 to 20, resumed through step 40, and verified identical matching-stage parameters. Production job `62732998` was submitted from step 40 after Perlmutter preflight passed. The last checked state was pending. Full validation metrics and production throughput remain unmeasured. For the audit, track the job separately from the Git revision. The audit checkout adds the split validation workflow to the files used to submit the original job.
+The finished run selected every fifth training entry before object filtering, yielding 97,399 scenes and 1,217 steps per epoch. The earlier full-data pilot trained to step 20 and resumed through step 40. The finished 20% run started fresh and verified identical matching-stage parameters before saving `step-024340`. Inference exported predictions for all 44,097 validation scenes. [Production results](PRODUCTION_RESULTS.md)
 
 ## Launch a production run
 
@@ -24,7 +24,7 @@ If you already have a checkout, use `git switch pipeline-parallel` and `git pull
 DATA="$SCRATCH/waymo_mtr_v1_3_1_full"  # Replace with the approved readable root.
 RUN="$SCRATCH/mtr_pp16_production_${USER}"  # Keep this path fixed across resumes.
 GPU_ACCOUNT=m4431_g                   # Replace if using another approved account.
-BALANCE=39                            # Replace with your current Iris balance.
+BALANCE=189                           # Replace with your current Iris balance.
 BOOTSTRAP=-                           # Fresh run. Or use a compatible step directory.
 
 METRICS_PYTHON=$(
@@ -37,14 +37,15 @@ source "$HOME/.venvs/mtr-pp/bin/activate"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
-For a fresh independent run, use `BOOTSTRAP=-` with a new run directory. For an optional pilot bootstrap, use its complete step directory on readable storage. Resume requires the **same resolved data root** used to create that checkpoint, along with the same model, topology, batch, microbatches, seed, and 20-epoch target. If you copied the dataset to a different root, start fresh or run your own pilot on that root. The original input was `$SCRATCH/mtr_pp16_pilot_PSVbcYbq/checkpoints/step-000040` under the original submitter’s Scratch. [Checkpoint restoration](../tools/train_pipeline.py)
+For an independent run, use `BOOTSTRAP=-` and a new run directory. Resuming requires the same resolved dataset root, sampling interval, model, topology, batch, microbatches, seed, and 20-epoch target. Use a pilot from the same workload when bootstrapping. [Checkpoint restoration](../tools/train_pipeline.py)
 
 ### Preflight and submit
 
 The preflight checks imports and CUDA/NCCL build, filtered dataset counts, sample files, checkpoint compatibility when bootstrapping, Iris accounting, the Slurm request via `--test-only`, and the Waymo CPU metrics import.
 
 ```bash
-MTR_WAYMO_METRICS_PYTHON="$METRICS_PYTHON" \
+MTR_PP_DATA_PERCENT=20 MTR_PP_SAMPLE_INTERVAL=5 MTR_PP_QOS=regular \
+  MTR_PP_MAX_HOURS=22 MTR_WAYMO_METRICS_PYTHON="$METRICS_PYTHON" \
   bash tools/scripts/preflight_pipeline_production.sh \
     "$DATA" "$RUN" "$BOOTSTRAP" "$BALANCE" "$GPU_ACCOUNT"
 ```
@@ -58,15 +59,16 @@ if [[ "$BOOTSTRAP" != - ]]; then
 fi
 
 python tools/submit_pipeline_production.py "$DATA" "$RUN" \
-  --account "$GPU_ACCOUNT" --available-node-hours "$BALANCE" "${RESUME_ARGS[@]}"
+  --account "$GPU_ACCOUNT" --available-node-hours "$BALANCE" \
+  --data-percent 20 --sample-interval 5 --qos regular --max-hours 22 "${RESUME_ARGS[@]}"
 ```
 
-The submitter requests four nodes with four **80 GB GPUs** each in `preempt`. With a balance of 39, it protects **3 charged node-hours for validation** and **1 for overhead**, leaving up to **29 hours of training** in one uninterrupted allocation. Every new admission costs at least **8 charged node-hours**. After its first two hours, the four-node run costs **1 charged node-hour per wall hour**. The ledger records attempts and uses final Slurm accounting before a restart. [NERSC GPU queue charges](https://docs.nersc.gov/jobs/policy/#perlmutter-gpu)
+The production submission requested four nodes with four 80 GB GPUs each and a 22-hour wall limit in `regular`. At four charged node-hours per wall hour, that caps the training charge at 88 node-hours. The submitter reserves three node-hours for validation and one for overhead by default. With `--qos preempt`, an admission costs at least eight node-hours and the four-node rate falls to one node-hour per wall hour after the first two hours. The ledger uses final Slurm accounting before resubmission. [NERSC GPU queue charges](https://docs.nersc.gov/jobs/policy/#perlmutter-gpu)
 
 ### Monitor, resume, and hand back results
 
 ```bash
-JOB_ID=62732998  # Replace with the actual ID printed by the submitter.
+JOB_ID=62821892  # Replace with the actual ID printed by the submitter.
 squeue --start -j "$JOB_ID"
 squeue -j "$JOB_ID" -o "%.18i %.10T %.10M %.10L %R"
 tail -F "$RUN/train-$JOB_ID.log"
@@ -78,23 +80,24 @@ If interrupted, first inspect `sacct -X -j "$JOB_ID" --format=JobID,State,Elapse
 
 ### Validate a full-epoch checkpoint
 
-Select a completed epoch shared with the TP and DDP comparisons. This example uses epoch 5 at step **30,435**. From the repo checkout in the training environment, export the full model on CPU.
+Select the same completed epoch for PP, TP and DDP comparisons. Epoch 20 of the production PP run is step **24,340**. From the repository root in the training environment, export the full model on CPU.
 
 ```bash
-PP_CHECKPOINT="$RUN/checkpoints/step-030435"
-EXPORTED="$RUN/waymo-epoch-5.pth"
+PP_CHECKPOINT="$RUN/checkpoints/step-024340"
+EXPORTED="$RUN/pp_epoch20.pth"
 python tools/export_pipeline_checkpoint.py "$PP_CHECKPOINT" "$EXPORTED"
 ```
 
-Run inference in a separate one-GPU `shared` allocation at batch 2. The evaluator loads the weights strictly and prints the location of `result.pkl`. Use the authorized GPU account and keep the job within the validation reserve.
+Run inference from the repository root with the training environment active. Each of the 16 GPU workers loads the full checkpoint and processes two scenes per batch. The script requests four nodes, uses all validation scenes, and logs the merged `result.pkl` path.
 
 ```bash
-export DATA EXPORTED
-sbatch --account "$GPU_ACCOUNT" --qos=shared --constraint=gpu \
-  --nodes=1 --ntasks=1 --gpus=1 --cpus-per-task=16 --time=12:00:00 \
+sbatch --account "$GPU_ACCOUNT" \
   --output="$RUN/validation-%j.log" \
-  --wrap='srun python tools/test.py --cfg_file tools/cfgs/waymo/mtr_24e24d_full.yaml --ckpt "$EXPORTED" --strict-ckpt --predictions-only --batch_size 2 --set DATA_CONFIG.DATA_ROOT "$DATA"'
+  tools/scripts/slurm_export_predictions.sh tools/cfgs/waymo/mtr_24e24d_full.yaml \
+  "$EXPORTED" "$DATA" epoch20_pp
 ```
+
+The completed job used an interactive allocation with four full GPU nodes and ran PP and TP consecutively. To use a four-node interactive allocation, start it from the repository root and run the export script with `bash`.
 
 On a CPU compute allocation with the validated `mtr-prep` environment active, score the prediction file printed by the GPU job. Share the scoring log and checkpoint step with the team.
 
@@ -115,6 +118,7 @@ The `pipeline-parallel` branch builds on the DDP handoff at `a1c10f8`. The histo
 | Standard MTR, 65.8M parameters | Job `62295218`. DDP 307.87 ms/step and 5.63 GiB. PP 404.33 ms/step and 4.01 GiB. | `$SCRATCH/mtr_matched_62295218/` |
 | Scaled MTR, 247.2M parameters | Job `62294886`. DDP 1,046.84 ms/step and 18.07 GiB. PP 1,439.24 ms/step and 12.43 GiB. | `$SCRATCH/mtr_matched_62294886/` |
 | Full-data 16-GPU pilot and resume | Jobs `62722181` and `62722182`. Loop time 2.877 and 2.846 s/step, including warmup. Resume restored step 20 and finished at 40. | `$SCRATCH/mtr_pp16_pilot_PSVbcYbq/` |
+| Decoder metrics A/B | Job `62725963`. Skipping training metrics changed step time from 2.592 to 2.560 s, about 1.3%. Production kept the metrics enabled. | `$SCRATCH/mtr_pp16_metrics_ab_62725963/` |
 | Full-data TF32 A/B and profiling | Job `62728590`. TF32 off 2.581 s/step, on 2.221 s/step. Pre-clip norms diverged. The short A/B provides a timing estimate and leaves model quality to validation. | `$SCRATCH/mtr_pp16_tf32_profile_62728590/` |
 
 Memory figures above are the highest peak **allocated** bytes across ranks, converted to GiB. Both matched jobs used global batch 16, 10 warmup steps, 50 measured steps, local BatchNorm, and the same ordered batches within each pair. Keep each job’s `ddp.json`, `pp.json`, logs, and DDP profiler summaries with the results. The earlier 16-scenario smoke comparisons are useful for debugging. Use the same-node matched comparisons for reporting.
@@ -152,8 +156,6 @@ sbatch --account="$GPU_ACCOUNT" --qos=debug \
 
 Expect `Resumed checkpoint at step 60`, steps 61 and 62, identical replica parameters, and a fresh `step-000062` containing all eight stage files. The runner restores the model, optimizer, and CPU/CUDA RNG state on each rank. CUDA kernel variation can still affect exact numerical replay.
 
-## Decisions for the group
+## Follow-up
 
-1. **Choose a shared systems workload.** Agree on the MTR configuration, dataset root and split, global batch size, GPU layout, precision, and optimizer settings for DDP, PP, and TP.
-2. **Set a capacity test and a stopping point.** A proposed PP test starts at global batch 32 and then 64 on the 247.2M model. Log any OOM and try the other strategy at the same workload. The current paired launcher stops after a failed phase, so run the modes separately or adapt the launcher for capacity tests.
-3. **Agree on reporting and quality.** Set warmup, measured steps, repeat count, validation expectations, and a GPU-hour budget. If quality is required, assemble the encoder and decoder weights and BatchNorm buffers from one PP replica and use the same official Waymo evaluator for both models.
+Match scene and road-user IDs with the DDP export for qualitative comparisons. Use the same Waymo scoring settings for all three models before comparing prediction quality. Report differences in training precision and data loading alongside the measured training times.

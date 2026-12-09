@@ -27,7 +27,10 @@ from mtr.datasets.training_batches import training_batches
 from mtr.utils.benchmark import TrainingBenchmark
 from mtr.utils.distributed import get_distributed_context
 from mtr.utils.pipeline_profiling import region, set_backend
-from pp_budget import PRODUCTION_BATCH_SIZE, PRODUCTION_DATASET_SIZE, PRODUCTION_EPOCHS
+from pp_budget import (
+    PRODUCTION_BATCH_SIZE, PRODUCTION_DATASET_SIZES, PRODUCTION_EPOCHS,
+    PRODUCTION_SAMPLE_INTERVALS, production_dataset_size,
+)
 from pp_checkpoints import (
     check_files, check_state, checkpoint_filename, latest_checkpoint, qualification_record,
 )
@@ -122,6 +125,10 @@ def parse_args():
                         help='use the latest complete checkpoint in --checkpoint-dir before --resume')
     parser.add_argument('--production-deadline', type=int,
                         help='Unix timestamp by which to finish training and begin the final checkpoint')
+    parser.add_argument('--data-percent', type=int, choices=PRODUCTION_DATASET_SIZES, default=100,
+                        help='expected production cohort, selected by the processed data root')
+    parser.add_argument('--sample-interval', type=int, choices=PRODUCTION_SAMPLE_INTERVALS,
+                        help='override the YAML training sample interval')
     parser.add_argument('--benchmark-output', type=Path, help='write timing and memory statistics as JSON')
     parser.add_argument('--benchmark-warmup-steps', type=int, default=0)
     parser.add_argument('--benchmark-loop-only', action='store_true',
@@ -468,6 +475,8 @@ def train(args, topology, device):
     torch.set_num_threads(2)
     cfg_from_yaml_file(args.cfg_file, cfg)
     cfg.DATA_CONFIG.DATA_ROOT = str(args.data_root.resolve())
+    if args.sample_interval is not None:
+        cfg.DATA_CONFIG.SAMPLE_INTERVAL.train = args.sample_interval
     logging.basicConfig(level=logging.INFO if rank == 0 else logging.WARNING)
     dataset, _, _ = build_dataloader(
         cfg.DATA_CONFIG, batch_size=args.batch_size, dist=False, workers=0,
@@ -476,8 +485,10 @@ def train(args, topology, device):
     if args.production_deadline is not None:
         actual = (topology.world_size, len(dataset), args.batch_size, args.microbatches, args.epochs,
                   cfg.MODEL.CONTEXT_ENCODER.NUM_ATTN_LAYERS, cfg.MODEL.MOTION_DECODER.NUM_DECODER_LAYERS)
-        expected = (16, PRODUCTION_DATASET_SIZE, PRODUCTION_BATCH_SIZE, 2, PRODUCTION_EPOCHS, 24, 24)
-        if actual != expected or cfg.DATA_CONFIG.SAMPLE_INTERVAL.train != 1:
+        sample_interval = args.sample_interval or 1
+        expected = (16, production_dataset_size(args.data_percent, sample_interval),
+                    PRODUCTION_BATCH_SIZE, 2, PRODUCTION_EPOCHS, 24, 24)
+        if actual != expected or cfg.DATA_CONFIG.SAMPLE_INTERVAL.train != sample_interval:
             raise ValueError(f'Production workload mismatch: expected {expected}, got {actual}')
     steps_per_epoch = len(dataset) // args.batch_size
     if not steps_per_epoch:

@@ -10,9 +10,9 @@ import shlex
 import subprocess
 
 from pp_budget import (
-    OVERHEAD_RESERVE, VALIDATION_RESERVE,
-    PRODUCTION_BATCH_SIZE, PRODUCTION_DATASET_SIZE, PRODUCTION_EPOCHS,
-    charge, wall_minutes,
+    NODES, OVERHEAD_RESERVE, VALIDATION_RESERVE,
+    PRODUCTION_BATCH_SIZE, PRODUCTION_DATASET_SIZES, PRODUCTION_EPOCHS,
+    PRODUCTION_SAMPLE_INTERVALS, charge, production_dataset_size, wall_minutes,
 )
 from pp_checkpoints import check_files, checkpoint_step, latest_checkpoint
 
@@ -26,16 +26,23 @@ TERMINAL = {'BOOT_FAIL', 'CANCELLED', 'COMPLETED', 'DEADLINE', 'FAILED',
 
 def past_charge(job_id):
     output = subprocess.check_output(
-        ['sacct', '-X', '-n', '-P', '-j', job_id, '-o', 'JobIDRaw,State%40,ElapsedRaw,Start'],
+        ['sacct', '-X', '-n', '-P', '-j', job_id, '-o', 'JobIDRaw,State%40,ElapsedRaw,AllocNodes,QOS,Start'],
         text=True,
     )
     records = [line.split('|') for line in output.splitlines() if line.split('|')[0] == job_id]
     if len(records) != 1:
         raise ValueError(f'Expected one accounting record for {job_id}; wait for Slurm accounting')
-    _, state, elapsed, start = records[0]
+    _, state, elapsed, nodes, qos, start = records[0]
     if state.split()[0] not in TERMINAL:
         raise ValueError(f'Job {job_id} is still active ({state}); wait before submitting again')
-    return 0 if start in ('Unknown', 'None', '') else charge(int(elapsed))
+    if start in ('Unknown', 'None', ''):
+        return 0.0
+    nodes = int(nodes)
+    if nodes == 0 and int(elapsed) == 0:
+        return 0.0
+    if nodes != NODES:
+        raise ValueError(f'Unexpected node count in job {job_id} accounting: {nodes}')
+    return charge(int(elapsed), qos)
 
 
 def main():
@@ -43,8 +50,15 @@ def main():
     parser.add_argument('data_root', type=Path)
     parser.add_argument('run_dir', type=Path)
     parser.add_argument('--account', default='m4431_g')
+    parser.add_argument('--qos', choices=('preempt', 'regular'), default='preempt')
+    parser.add_argument('--data-percent', type=int, choices=PRODUCTION_DATASET_SIZES, default=100,
+                        help='expected production cohort, selected by the processed data root')
+    parser.add_argument('--sample-interval', type=int, choices=PRODUCTION_SAMPLE_INTERVALS, default=1,
+                        help='set 5 with --data-percent 20 and the full data root to match TP')
     parser.add_argument('--available-node-hours', type=float, required=True,
                         help='current charged GPU node-hour balance from Iris')
+    parser.add_argument('--max-hours', type=int, choices=range(2, 49), metavar='2-48',
+                        help='optional walltime cap below the budget limit')
     parser.add_argument('--validation-reserve', type=float, default=VALIDATION_RESERVE)
     parser.add_argument('--overhead-reserve', type=float, default=OVERHEAD_RESERVE)
     parser.add_argument('--tf32', choices=('auto', 'on', 'off'), default='auto',
@@ -64,6 +78,7 @@ def main():
 
 
 def plan(args):
+    dataset_size = production_dataset_size(args.data_percent, args.sample_interval)
     for value in (args.available_node_hours, args.validation_reserve, args.overhead_reserve):
         if not math.isfinite(value) or value < 0:
             raise ValueError('Balance and reserves must be finite and nonnegative')
@@ -82,30 +97,36 @@ def plan(args):
         raise ValueError('Empty MTR intention points file')
     identity = {'data': str(data), 'precision': args.tf32,
                 'bootstrap': bootstrap, 'account': args.account}
+    if args.sample_interval != 1:
+        identity['sample_interval'] = args.sample_interval
     ledger_path = root / 'jobs.json'
     with (nullcontext() if args.dry_run else submission_lock(root)):
         ledger = (json.loads(ledger_path.read_text()) if ledger_path.exists()
                   else {'identity': identity, 'initial_balance': args.available_node_hours, 'jobs': []})
         if ledger['identity'] != identity:
-            raise ValueError('Use the original dataset, account, precision and bootstrap for this run directory')
+            raise ValueError('Use the original dataset, sample interval, account, precision and bootstrap')
         used = sum(past_charge(job) for job in ledger['jobs'])
         balance = min(args.available_node_hours, ledger['initial_balance'] - used)
         reserves = args.validation_reserve + args.overhead_reserve
         checkpoints = root / 'checkpoints'
         latest = latest_checkpoint(checkpoints, 16)
-        total_steps = PRODUCTION_EPOCHS * (PRODUCTION_DATASET_SIZE // PRODUCTION_BATCH_SIZE)
+        total_steps = PRODUCTION_EPOCHS * (dataset_size // PRODUCTION_BATCH_SIZE)
         if latest and checkpoint_step(latest) >= total_steps:
             print(f'20 epoch target reached in {latest}')
             return
-        minutes = wall_minutes(balance - reserves)
+        minutes = wall_minutes(balance - reserves, args.qos)
+        if args.max_hours is not None:
+            minutes = min(minutes, args.max_hours * 60)
         end = f'{minutes // 60:02d}:{minutes % 60:02d}:00'
         command = [
             'sbatch', '--export=ALL,MTR_PP_PRODUCTION=1', '--hold', '--parsable',
-            '--account', args.account, '--qos=preempt', '--constraint=gpu&hbm80g',
+            '--account', args.account, f'--qos={args.qos}', '--constraint=gpu&hbm80g',
             '--no-requeue', '--time', end, '--open-mode=append',
             f'--output={root / "train-%j.log"}', f'--chdir={ROOT}', str(LAUNCHER), str(CONFIG),
             '--data-root', str(data), '--epochs', str(PRODUCTION_EPOCHS),
             '--batch-size', str(PRODUCTION_BATCH_SIZE),
+            '--data-percent', str(args.data_percent),
+            '--sample-interval', str(args.sample_interval),
             '--microbatches', '2', '--checkpoint-dir', str(checkpoints), '--auto-resume',
             '--checkpoint-every-steps', '250', '--log-every-steps', '25',
             '--matmul-tf32', args.tf32,
@@ -113,9 +134,10 @@ def plan(args):
         if bootstrap:
             command += ['--resume', bootstrap]
         print(f'Already charged {used:.2f}; available {balance:.2f}; reserved {reserves:.2f} node-hours')
-        print(f'A restart requires at least {charge(0):.2f} charged node-hours after reserves. '
-              'While this allocation continues, it can use that contingency at the discounted rate.')
-        print(f'This allocation is capped at {end} or {charge(minutes * 60):.2f} charged node-hours')
+        if args.qos == 'preempt':
+            print(f'A preempt restart requires at least {charge(0):.2f} charged node-hours after reserves.')
+        print(f'This {args.qos} allocation is capped at {end} '
+              f'or {charge(minutes * 60, args.qos):.2f} charged node-hours')
         print(f'Resume checkpoint: {latest or bootstrap or "fresh run"}')
         print(shlex.join(command))
         if args.slurm_test:
