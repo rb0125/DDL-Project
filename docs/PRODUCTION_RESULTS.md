@@ -43,6 +43,12 @@ The jobs produced full-validation predictions for plotting and scoring. Aggregat
 
 ## Recover the run records
 
+The original Perlmutter logs are included with personal paths shortened and terminal formatting normalized.
+
+- [Complete training log](../results/production/train-62822749.log)
+- [Complete validation export log](../results/production/validation-tp-62932460.log)
+- [Original TP benchmark JSON](../results/production/production.json)
+
 The repository includes selected Perlmutter output from the original runs. These records are excerpts from the terminal transcripts, with personal Scratch paths shortened to `$SCRATCH`.
 
 - [Training log tail](../results/production/train-62822749.tail.txt)

@@ -1,0 +1,178 @@
+2026-12-09 14:15:31,308   INFO  **********************Start logging**********************
+2026-12-09 14:15:31,309   INFO  CUDA_VISIBLE_DEVICES=0,1,2,3
+2026-12-09 14:15:31,309   INFO  total_batch_size: 32
+2026-12-09 14:15:31,309   INFO  cfg_file         tools/cfgs/waymo/mtr_24e24d_full.yaml
+2026-12-09 14:15:31,309   INFO  batch_size       2
+2026-12-09 14:15:31,309   INFO  workers          4
+2026-12-09 14:15:31,309   INFO  extra_tag        epoch20_tp
+2026-12-09 14:15:31,309   INFO  ckpt             $SCRATCH/DDL-Project-TP-acaf25f/output/waymo/mtr_24e24d_full/tp24_20pct_e20/ckpt/checkpoint_epoch_20.pth
+2026-12-09 14:15:31,309   INFO  strict_ckpt      True
+2026-12-09 14:15:31,309   INFO  predictions_only True
+2026-12-09 14:15:31,309   INFO  launcher         pytorch
+2026-12-09 14:15:31,309   INFO  tcp_port         18888
+2026-12-09 14:15:31,310   INFO  local_rank       0
+2026-12-09 14:15:31,310   INFO  fix_random_seed  False
+2026-12-09 14:15:31,310   INFO  set_cfgs         ['DATA_CONFIG.DATA_ROOT', '$SCRATCH/waymo_mtr_v1_3_1_full', 'DATA_CONFIG.SAMPLE_INTERVAL.test', '1']
+2026-12-09 14:15:31,310   INFO  max_waiting_mins 30
+2026-12-09 14:15:31,310   INFO  start_epoch      0
+2026-12-09 14:15:31,310   INFO  eval_tag         62932460
+2026-12-09 14:15:31,310   INFO  eval_all         False
+2026-12-09 14:15:31,310   INFO  ckpt_dir         None
+2026-12-09 14:15:31,310   INFO  save_to_file     False
+2026-12-09 14:15:31,310   INFO  cfg.ROOT_DIR: $SCRATCH/mtr-epoch20-interactive.XciPMTqr
+2026-12-09 14:15:31,310   INFO  cfg.LOCAL_RANK: 0
+2026-12-09 14:15:31,310   INFO
+cfg.DATA_CONFIG = edict()
+2026-12-09 14:15:31,310   INFO  cfg.DATA_CONFIG.DATASET: WaymoDataset
+2026-12-09 14:15:31,310   INFO  cfg.DATA_CONFIG.OBJECT_TYPE: ['TYPE_VEHICLE', 'TYPE_PEDESTRIAN', 'TYPE_CYCLIST']
+2026-12-09 14:15:31,310   INFO  cfg.DATA_CONFIG.DATA_ROOT: $SCRATCH/waymo_mtr_v1_3_1_full
+2026-12-09 14:15:31,310   INFO
+cfg.DATA_CONFIG.SPLIT_DIR = edict()
+2026-12-09 14:15:31,310   INFO  cfg.DATA_CONFIG.SPLIT_DIR.train: processed_scenarios_training
+2026-12-09 14:15:31,310   INFO  cfg.DATA_CONFIG.SPLIT_DIR.test: processed_scenarios_validation
+2026-12-09 14:15:31,310   INFO
+cfg.DATA_CONFIG.INFO_FILE = edict()
+2026-12-09 14:15:31,310   INFO  cfg.DATA_CONFIG.INFO_FILE.train: processed_scenarios_training_infos.pkl
+2026-12-09 14:15:31,310   INFO  cfg.DATA_CONFIG.INFO_FILE.test: processed_scenarios_val_infos.pkl
+2026-12-09 14:15:31,311   INFO
+cfg.DATA_CONFIG.SAMPLE_INTERVAL = edict()
+2026-12-09 14:15:31,311   INFO  cfg.DATA_CONFIG.SAMPLE_INTERVAL.train: 1
+2026-12-09 14:15:31,311   INFO  cfg.DATA_CONFIG.SAMPLE_INTERVAL.test: 1
+2026-12-09 14:15:31,311   INFO
+cfg.DATA_CONFIG.INFO_FILTER_DICT = edict()
+2026-12-09 14:15:31,311   INFO  cfg.DATA_CONFIG.INFO_FILTER_DICT.filter_info_by_object_type: ['TYPE_VEHICLE', 'TYPE_PEDESTRIAN', 'TYPE_CYCLIST']
+2026-12-09 14:15:31,311   INFO  cfg.DATA_CONFIG.POINT_SAMPLED_INTERVAL: 1
+2026-12-09 14:15:31,311   INFO  cfg.DATA_CONFIG.NUM_POINTS_EACH_POLYLINE: 20
+2026-12-09 14:15:31,311   INFO  cfg.DATA_CONFIG.VECTOR_BREAK_DIST_THRESH: 1.0
+2026-12-09 14:15:31,311   INFO  cfg.DATA_CONFIG.NUM_OF_SRC_POLYLINES: 768
+2026-12-09 14:15:31,311   INFO  cfg.DATA_CONFIG.CENTER_OFFSET_OF_MAP: [30.0, 0]
+2026-12-09 14:15:31,311   INFO
+cfg.MODEL = edict()
+2026-12-09 14:15:31,311   INFO
+cfg.MODEL.CONTEXT_ENCODER = edict()
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NAME: MTREncoder
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_OF_ATTN_NEIGHBORS: 16
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_INPUT_ATTR_AGENT: 29
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_INPUT_ATTR_MAP: 9
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_CHANNEL_IN_MLP_AGENT: 256
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_CHANNEL_IN_MLP_MAP: 64
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_LAYER_IN_MLP_AGENT: 3
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_LAYER_IN_MLP_MAP: 5
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_LAYER_IN_PRE_MLP_MAP: 3
+2026-12-09 14:15:31,311   INFO  cfg.MODEL.CONTEXT_ENCODER.D_MODEL: 256
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_ATTN_LAYERS: 24
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.CONTEXT_ENCODER.NUM_ATTN_HEAD: 8
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.CONTEXT_ENCODER.DROPOUT_OF_ATTN: 0.1
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.CONTEXT_ENCODER.USE_LOCAL_ATTN: True
+2026-12-09 14:15:31,312   INFO
+cfg.MODEL.MOTION_DECODER = edict()
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.NAME: MTRDecoder
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.OBJECT_TYPE: ['TYPE_VEHICLE', 'TYPE_PEDESTRIAN', 'TYPE_CYCLIST']
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.CENTER_OFFSET_OF_MAP: [30.0, 0]
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.NUM_FUTURE_FRAMES: 80
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.NUM_MOTION_MODES: 6
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.INTENTION_POINTS_FILE: data/waymo/cluster_64_center_dict.pkl
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.D_MODEL: 512
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.NUM_DECODER_LAYERS: 24
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.NUM_ATTN_HEAD: 8
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.MAP_D_MODEL: 256
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.DROPOUT_OF_ATTN: 0.1
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.NUM_BASE_MAP_POLYLINES: 256
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.NUM_WAYPOINT_MAP_POLYLINES: 128
+2026-12-09 14:15:31,312   INFO
+cfg.MODEL.MOTION_DECODER.LOSS_WEIGHTS = edict()
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.LOSS_WEIGHTS.cls: 1.0
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.LOSS_WEIGHTS.reg: 1.0
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.LOSS_WEIGHTS.vel: 0.5
+2026-12-09 14:15:31,312   INFO  cfg.MODEL.MOTION_DECODER.NMS_DIST_THRESH: 2.5
+2026-12-09 14:15:31,313   INFO
+cfg.OPTIMIZATION = edict()
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.BATCH_SIZE_PER_GPU: 10
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.NUM_EPOCHS: 20
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.OPTIMIZER: AdamW
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.LR: 0.0001
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.WEIGHT_DECAY: 0.01
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.SCHEDULER: lambdaLR
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.DECAY_STEP_LIST: [22, 24, 26, 28]
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.LR_DECAY: 0.5
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.LR_CLIP: 1e-06
+2026-12-09 14:15:31,313   INFO  cfg.OPTIMIZATION.GRAD_NORM_CLIP: 1000.0
+2026-12-09 14:15:31,313   INFO  cfg.TAG: mtr_24e24d_full
+2026-12-09 14:15:31,313   INFO  cfg.EXP_GROUP_PATH: waymo
+2026-12-09 14:15:31,313   INFO  Start to load infos from $SCRATCH/waymo_mtr_v1_3_1_full/processed_scenarios_val_infos.pkl
+2026-12-09 14:15:31,666   INFO  Total scenes before filters: 44097
+2026-12-09 14:15:32,228   INFO  Total scenes after filter_info_by_object_type: 44097
+2026-12-09 14:15:32,229   INFO  Total scenes after filters: 44097
+2026-12-09 14:15:33,208   INFO  ==> Loading parameters from checkpoint $SCRATCH/DDL-Project-TP-acaf25f/output/waymo/mtr_24e24d_full/tp24_20pct_e20/ckpt/checkpoint_epoch_20.pth to CPU
+2026-12-09 14:15:41,614   INFO  ==> Strictly loaded 3038 model entries
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+2026-12-09 14:15:41,888   INFO  *************** LOAD MODEL (epoch=20, iter=24360) for EVALUATION *****************
+2026-12-09 14:15:41,888   INFO  *************** EPOCH 20 EVALUATION *****************
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+
+eval:   0%|          | 0/1379 [00:00<?, ?it/s]$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+2026-12-09 14:15:43,040   INFO  eval: epoch=20, batch_iter=0/1379, batch_size=2, iter_cost=1.14s, time_cost: 00:01/26:16,
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$SCRATCH/mtr-epoch20-interactive.XciPMTqr/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+2026-12-09 14:15:52,905   INFO  eval: epoch=20, batch_iter=50/1379, batch_size=2, iter_cost=0.22s, time_cost: 00:11/04:52,
+2026-12-09 14:16:02,783   INFO  eval: epoch=20, batch_iter=100/1379, batch_size=2, iter_cost=0.21s, time_cost: 00:20/04:27,
+2026-12-09 14:16:12,181   INFO  eval: epoch=20, batch_iter=150/1379, batch_size=2, iter_cost=0.20s, time_cost: 00:30/04:08,
+2026-12-09 14:16:21,734   INFO  eval: epoch=20, batch_iter=200/1379, batch_size=2, iter_cost=0.20s, time_cost: 00:39/03:54,
+2026-12-09 14:16:31,326   INFO  eval: epoch=20, batch_iter=250/1379, batch_size=2, iter_cost=0.20s, time_cost: 00:49/03:43,
+2026-12-09 14:16:40,860   INFO  eval: epoch=20, batch_iter=300/1379, batch_size=2, iter_cost=0.20s, time_cost: 00:58/03:32,
+2026-12-09 14:16:50,415   INFO  eval: epoch=20, batch_iter=350/1379, batch_size=2, iter_cost=0.20s, time_cost: 01:08/03:21,
+2026-12-09 14:16:59,916   INFO  eval: epoch=20, batch_iter=400/1379, batch_size=2, iter_cost=0.20s, time_cost: 01:18/03:10,
+2026-12-09 14:17:09,420   INFO  eval: epoch=20, batch_iter=450/1379, batch_size=2, iter_cost=0.19s, time_cost: 01:27/03:00,
+2026-12-09 14:17:19,416   INFO  eval: epoch=20, batch_iter=500/1379, batch_size=2, iter_cost=0.20s, time_cost: 01:37/02:51,
+2026-12-09 14:17:29,112   INFO  eval: epoch=20, batch_iter=550/1379, batch_size=2, iter_cost=0.19s, time_cost: 01:47/02:41,
+2026-12-09 14:17:38,534   INFO  eval: epoch=20, batch_iter=600/1379, batch_size=2, iter_cost=0.19s, time_cost: 01:56/02:31,
+2026-12-09 14:17:47,824   INFO  eval: epoch=20, batch_iter=650/1379, batch_size=2, iter_cost=0.19s, time_cost: 02:05/02:21,
+2026-12-09 14:17:57,537   INFO  eval: epoch=20, batch_iter=700/1379, batch_size=2, iter_cost=0.19s, time_cost: 02:15/02:11,
+2026-12-09 14:18:07,533   INFO  eval: epoch=20, batch_iter=750/1379, batch_size=2, iter_cost=0.19s, time_cost: 02:25/02:02,
+2026-12-09 14:18:17,615   INFO  eval: epoch=20, batch_iter=800/1379, batch_size=2, iter_cost=0.19s, time_cost: 02:35/01:52,
+2026-12-09 14:18:27,088   INFO  eval: epoch=20, batch_iter=850/1379, batch_size=2, iter_cost=0.19s, time_cost: 02:45/01:42,
+2026-12-09 14:18:36,580   INFO  eval: epoch=20, batch_iter=900/1379, batch_size=2, iter_cost=0.19s, time_cost: 02:54/01:32,
+2026-12-09 14:18:46,240   INFO  eval: epoch=20, batch_iter=950/1379, batch_size=2, iter_cost=0.19s, time_cost: 03:04/01:23,
+2026-12-09 14:18:56,000   INFO  eval: epoch=20, batch_iter=1000/1379, batch_size=2, iter_cost=0.19s, time_cost: 03:14/01:13,
+2026-12-09 14:19:05,632   INFO  eval: epoch=20, batch_iter=1050/1379, batch_size=2, iter_cost=0.19s, time_cost: 03:23/01:03,
+2026-12-09 14:19:15,474   INFO  eval: epoch=20, batch_iter=1100/1379, batch_size=2, iter_cost=0.19s, time_cost: 03:33/00:54,
+2026-12-09 14:19:25,285   INFO  eval: epoch=20, batch_iter=1150/1379, batch_size=2, iter_cost=0.19s, time_cost: 03:43/00:44,
+2026-12-09 14:19:34,944   INFO  eval: epoch=20, batch_iter=1200/1379, batch_size=2, iter_cost=0.19s, time_cost: 03:53/00:34,
+2026-12-09 14:19:44,553   INFO  eval: epoch=20, batch_iter=1250/1379, batch_size=2, iter_cost=0.19s, time_cost: 04:02/00:25,
+2026-12-09 14:19:54,166   INFO  eval: epoch=20, batch_iter=1300/1379, batch_size=2, iter_cost=0.19s, time_cost: 04:12/00:15,
+2026-12-09 14:20:03,810   INFO  eval: epoch=20, batch_iter=1350/1379, batch_size=2, iter_cost=0.19s, time_cost: 04:21/00:05,
+2026-12-09 14:20:09,196   INFO  eval: epoch=20, batch_iter=1378/1379, batch_size=1, iter_cost=0.19s, time_cost: 04:27/00:00,
+
+eval:   0%|          | 0/1379 [04:27<?, ?it/s]
+2026-12-09 14:20:09,344   INFO  Total number of samples before merging from multiple GPUs: 2757
+2026-12-09 14:20:20,134   INFO  Total number of samples after merging from multiple GPUs (removing duplicate): 44097
+2026-12-09 14:20:20,137   INFO  *************** Performance of EPOCH 20 *****************
+2026-12-09 14:20:20,137   INFO  Generate label finished(sec_per_example: 0.0063 second).
+2026-12-09 14:20:27,852   INFO  Predictions saved to $SCRATCH/mtr-epoch20-interactive.XciPMTqr/output/waymo/mtr_24e24d_full/epoch20_tp/eval/epoch_20/62932460/result.pkl for separate scoring
