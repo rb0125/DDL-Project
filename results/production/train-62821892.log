@@ -1,0 +1,1331 @@
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+*****************************************
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+*****************************************
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+*****************************************
+
+*****************************************
+Setting OMP_NUM_THREADS environment variable for each process to be 1 in default, to avoid your system being overloaded, please further tune the variable for optimal performance in your application as needed.
+*****************************************
+Pipeline placement: nodes=4, gpus=16, pipeline_replicas=8, hosts=['nid008617', 'nid008620', 'nid008621', 'nid008624']
+Rank 4: checking NCCL point-to-point transport
+Rank 7: checking NCCL point-to-point transport
+Rank 5: checking NCCL point-to-point transportRank 6: checking NCCL point-to-point transport
+
+Rank 12: checking NCCL point-to-point transport
+Rank 14: checking NCCL point-to-point transport
+Rank 15: checking NCCL point-to-point transport
+Rank 13: checking NCCL point-to-point transport
+Rank 11: checking NCCL point-to-point transport
+Rank 10: checking NCCL point-to-point transport
+Rank 8: checking NCCL point-to-point transport
+Rank 9: checking NCCL point-to-point transport
+Rank 1: checking NCCL point-to-point transport
+Rank 0: checking NCCL point-to-point transport
+Rank 3: checking NCCL point-to-point transport
+Rank 2: checking NCCL point-to-point transport
+Rank 4: NCCL point-to-point transport OK
+Rank 4: checking NCCL all-reduce for context_encoder replicas
+Rank 5: NCCL point-to-point transport OKRank 7: NCCL point-to-point transport OKRank 6: NCCL point-to-point transport OK
+
+
+Rank 6: checking NCCL all-reduce for context_encoder replicas
+Rank 7: checking NCCL all-reduce for motion_decoder replicas
+Rank 5: checking NCCL all-reduce for motion_decoder replicas
+Rank 12: NCCL point-to-point transport OK
+Rank 12: checking NCCL all-reduce for context_encoder replicas
+Rank 13: NCCL point-to-point transport OK
+Rank 14: NCCL point-to-point transport OK
+Rank 14: checking NCCL all-reduce for context_encoder replicasRank 13: checking NCCL all-reduce for motion_decoder replicas
+
+Rank 15: NCCL point-to-point transport OK
+Rank 15: checking NCCL all-reduce for motion_decoder replicas
+Rank 9: NCCL point-to-point transport OK
+Rank 11: NCCL point-to-point transport OK
+Rank 9: checking NCCL all-reduce for motion_decoder replicas
+Rank 11: checking NCCL all-reduce for motion_decoder replicas
+Rank 8: NCCL point-to-point transport OK
+Rank 8: checking NCCL all-reduce for context_encoder replicas
+Rank 10: NCCL point-to-point transport OK
+Rank 10: checking NCCL all-reduce for context_encoder replicas
+Rank 1: NCCL point-to-point transport OKRank 2: NCCL point-to-point transport OK
+
+Rank 1: checking NCCL all-reduce for motion_decoder replicas
+Rank 2: checking NCCL all-reduce for context_encoder replicas
+Rank 0: NCCL point-to-point transport OK
+Rank 0: checking NCCL all-reduce for context_encoder replicas
+Rank 3: NCCL point-to-point transport OK
+Rank 3: checking NCCL all-reduce for motion_decoder replicas
+Rank 1: NCCL replica all-reduce OKRank 3: NCCL replica all-reduce OK
+
+Rank 7: NCCL replica all-reduce OKRank 5: NCCL replica all-reduce OK
+
+Rank 11: NCCL replica all-reduce OKRank 9: NCCL replica all-reduce OK
+
+Rank 13: NCCL replica all-reduce OKRank 15: NCCL replica all-reduce OK
+
+Rank 0: NCCL replica all-reduce OKRank 2: NCCL replica all-reduce OK
+
+Rank 6: NCCL replica all-reduce OKRank 4: NCCL replica all-reduce OK
+
+Rank 10: NCCL replica all-reduce OK
+Rank 8: NCCL replica all-reduce OK
+Rank 14: NCCL replica all-reduce OKRank 12: NCCL replica all-reduce OK
+
+INFO:train_pipeline:Start to load infos from $SCRATCH/waymo_mtr_v1_3_1_full/processed_scenarios_training_infos.pkl
+INFO:train_pipeline:Total scenes before filters: 97399
+INFO:train_pipeline:Total scenes after filter_info_by_object_type: 97399
+INFO:train_pipeline:Total scenes after filters: 97399
+Training scenarios=97399, steps_per_epoch=1217, partial_batch_dropped=39, segment_end_step=24340
+$HOME/DDL-Project/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$HOME/DDL-Project/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$HOME/DDL-Project/mtr/ops/attention/attention_utils_v2.py:58: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  output = torch.cuda.FloatTensor(total_query_num, local_size, nhead).zero_()
+$HOME/DDL-Project/mtr/ops/attention/attention_utils_v2.py:58: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  output = torch.cuda.FloatTensor(total_query_num, local_size, nhead).zero_()
+$HOME/DDL-Project/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$HOME/DDL-Project/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$HOME/DDL-Project/mtr/ops/attention/attention_utils_v2.py:58: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  output = torch.cuda.FloatTensor(total_query_num, local_size, nhead).zero_()
+$HOME/DDL-Project/mtr/ops/attention/attention_utils_v2.py:58: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  output = torch.cuda.FloatTensor(total_query_num, local_size, nhead).zero_()
+$HOME/DDL-Project/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$HOME/DDL-Project/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$HOME/DDL-Project/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$HOME/DDL-Project/mtr/ops/knn/knn_utils.py:70: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  idx = torch.cuda.IntTensor(n, k).zero_()
+$HOME/DDL-Project/mtr/ops/attention/attention_utils_v2.py:58: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  output = torch.cuda.FloatTensor(total_query_num, local_size, nhead).zero_()
+$HOME/DDL-Project/mtr/ops/attention/attention_utils_v2.py:58: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  output = torch.cuda.FloatTensor(total_query_num, local_size, nhead).zero_()
+$HOME/DDL-Project/mtr/ops/attention/attention_utils_v2.py:58: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  output = torch.cuda.FloatTensor(total_query_num, local_size, nhead).zero_()
+$HOME/DDL-Project/mtr/ops/attention/attention_utils_v2.py:58: UserWarning: The torch.cuda.*DtypeTensor constructors are no longer recommended. It's best to use methods such as torch.tensor(data, dtype=*, device='cuda') to create tensors. (Triggered internally at /mscratch/sd/s/swowner/pytorch-build/pytorch/2.6.0/pytorch/torch/csrc/tensor/python_tensor.cpp:78.)
+  output = torch.cuda.FloatTensor(total_query_num, local_size, nhead).zero_()
+TF32 check step=1 context_encoder FP32 norm=2.50767e+06 repeat=2.50767e+06 TF32 norm=2.54008e+06 relative errors (loss, norm, post-clip sample): FP32 repeat=(0.0, 1.9938821713336968e-07, 3.1596002827427583e-06) TF32=(1.3937692879976532e-05, 0.01292474301101929, 1.0128470659255981) limits=(0.01, 0.1, 0.05)
+TF32 check step=1 motion_decoder FP32 norm=2.50767e+06 repeat=2.50767e+06 TF32 norm=2.54008e+06 relative errors (loss, norm, post-clip sample): FP32 repeat=(0.0, 1.9938821713336968e-07, 3.754399813260534e-06) TF32=(1.3937692879976532e-05, 0.01292474301101929, 0.8701268434524536) limits=(0.01, 0.1, 0.05)
+TF32 check step=2 context_encoder FP32 norm=2.40188e+06 repeat=2.40188e+06 TF32 norm=2.48076e+06 relative errors (loss, norm, post-clip sample): FP32 repeat=(0.0, 1.0408495997308779e-07, 3.659827598312404e-06) TF32=(0.00019538067065773523, 0.0328388048715092, 0.9000682830810547) limits=(0.01, 0.1, 0.05)
+TF32 check step=2 motion_decoder FP32 norm=2.40188e+06 repeat=2.40188e+06 TF32 norm=2.48076e+06 relative errors (loss, norm, post-clip sample): FP32 repeat=(0.0, 1.0408495997308779e-07, 3.284003241788014e-06) TF32=(0.00019538067065773523, 0.0328388048715092, 0.6909535527229309) limits=(0.01, 0.1, 0.05)
+Production CUDA matmul TF32: off
+Rank 0: replica=0, stage=context_encoder, local_batch_size=10
+Profile precision: CUDA matmul TF32=False, cuDNN TF32=True, matmul precision=highest, decoder metrics=True
+Rank 2: replica=1, stage=context_encoder, local_batch_size=10
+Rank 5: replica=2, stage=motion_decoder, local_batch_size=10
+Rank 7: replica=3, stage=motion_decoder, local_batch_size=10
+Rank 10: replica=5, stage=context_encoder, local_batch_size=10
+Rank 11: replica=5, stage=motion_decoder, local_batch_size=10
+Rank 1: replica=0, stage=motion_decoder, local_batch_size=10
+Rank 6: replica=3, stage=context_encoder, local_batch_size=10
+Rank 8: replica=4, stage=context_encoder, local_batch_size=10
+Rank 3: replica=1, stage=motion_decoder, local_batch_size=10
+Rank 12: replica=6, stage=context_encoder, local_batch_size=10Rank 15: replica=7, stage=motion_decoder, local_batch_size=10
+
+Rank 14: replica=7, stage=context_encoder, local_batch_size=10
+Rank 4: replica=2, stage=context_encoder, local_batch_size=10
+Rank 9: replica=4, stage=motion_decoder, local_batch_size=10
+Rank 13: replica=6, stage=motion_decoder, local_batch_size=10
+Step 1/24340: epoch=1, loss=108182.359375, gradient_norm=2507672.250000, lr=0.0001
+Step 25/24340: epoch=1, loss=33512.312500, gradient_norm=295252.687500, lr=0.0001
+Step 50/24340: epoch=1, loss=4481.506836, gradient_norm=9335.267578, lr=0.0001
+Step 75/24340: epoch=1, loss=1423.615967, gradient_norm=2135.545410, lr=0.0001
+Step 100/24340: epoch=1, loss=1276.019409, gradient_norm=1424.745117, lr=0.0001
+Step 125/24340: epoch=1, loss=1084.045776, gradient_norm=567.190796, lr=0.0001
+Step 150/24340: epoch=1, loss=1006.783813, gradient_norm=1129.742676, lr=0.0001
+Step 175/24340: epoch=1, loss=946.668579, gradient_norm=992.465027, lr=0.0001
+Step 200/24340: epoch=1, loss=891.068237, gradient_norm=586.593872, lr=0.0001
+Step 225/24340: epoch=1, loss=898.803162, gradient_norm=834.390503, lr=0.0001
+Step 250/24340: epoch=1, loss=862.545654, gradient_norm=684.361267, lr=0.0001
+Production throughput through step 250: 2.595 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-000250
+Step 275/24340: epoch=1, loss=985.108521, gradient_norm=2110.075195, lr=0.0001
+Step 300/24340: epoch=1, loss=1352.787109, gradient_norm=6615.992188, lr=0.0001
+Step 325/24340: epoch=1, loss=788.055115, gradient_norm=919.269836, lr=0.0001
+Step 350/24340: epoch=1, loss=799.970154, gradient_norm=1063.830811, lr=0.0001
+Step 375/24340: epoch=1, loss=725.260681, gradient_norm=905.077454, lr=0.0001
+Step 400/24340: epoch=1, loss=808.905640, gradient_norm=1010.738770, lr=0.0001
+Step 425/24340: epoch=1, loss=692.633240, gradient_norm=1402.489380, lr=0.0001
+Step 450/24340: epoch=1, loss=729.734253, gradient_norm=1235.589722, lr=0.0001
+Step 475/24340: epoch=1, loss=699.693298, gradient_norm=4625.288574, lr=0.0001
+Step 500/24340: epoch=1, loss=683.643005, gradient_norm=1335.573120, lr=0.0001
+Production throughput through step 500: 2.717 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-000500
+Step 525/24340: epoch=1, loss=702.073730, gradient_norm=968.254211, lr=0.0001
+Step 550/24340: epoch=1, loss=670.944946, gradient_norm=1170.248901, lr=0.0001
+Step 575/24340: epoch=1, loss=666.303345, gradient_norm=1442.447876, lr=0.0001
+Step 600/24340: epoch=1, loss=657.362671, gradient_norm=1179.380127, lr=0.0001
+Step 625/24340: epoch=1, loss=674.390259, gradient_norm=1501.614014, lr=0.0001
+Step 650/24340: epoch=1, loss=625.380859, gradient_norm=5060.422852, lr=0.0001
+Step 675/24340: epoch=1, loss=621.454102, gradient_norm=1105.484375, lr=0.0001
+Step 700/24340: epoch=1, loss=637.479553, gradient_norm=4259.385742, lr=0.0001
+Step 725/24340: epoch=1, loss=630.613342, gradient_norm=7297.910645, lr=0.0001
+Step 750/24340: epoch=1, loss=730.449829, gradient_norm=14003.559570, lr=0.0001
+Production throughput through step 750: 2.584 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-000750
+Step 775/24340: epoch=1, loss=618.208191, gradient_norm=3342.323486, lr=0.0001
+Step 800/24340: epoch=1, loss=921.706604, gradient_norm=21986.121094, lr=0.0001
+Step 825/24340: epoch=1, loss=582.826843, gradient_norm=993.031189, lr=0.0001
+Step 850/24340: epoch=1, loss=586.201904, gradient_norm=5673.551758, lr=0.0001
+Step 875/24340: epoch=1, loss=567.118652, gradient_norm=1202.857178, lr=0.0001
+Step 900/24340: epoch=1, loss=581.381592, gradient_norm=11174.312500, lr=0.0001
+Step 925/24340: epoch=1, loss=537.063477, gradient_norm=17239.486328, lr=0.0001
+Step 950/24340: epoch=1, loss=567.583069, gradient_norm=1322.518311, lr=0.0001
+Step 975/24340: epoch=1, loss=558.341370, gradient_norm=2230.327881, lr=0.0001
+Step 1000/24340: epoch=1, loss=665.145752, gradient_norm=2097.082764, lr=0.0001
+Production throughput through step 1000: 2.591 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-001000
+Step 1025/24340: epoch=1, loss=467.454834, gradient_norm=2265.034180, lr=0.0001
+Step 1050/24340: epoch=1, loss=584.342041, gradient_norm=1977.191406, lr=0.0001
+Step 1075/24340: epoch=1, loss=540.147339, gradient_norm=916.696228, lr=0.0001
+Step 1100/24340: epoch=1, loss=588.642822, gradient_norm=10404.807617, lr=0.0001
+Step 1125/24340: epoch=1, loss=630.495483, gradient_norm=5479.916992, lr=0.0001
+Step 1150/24340: epoch=1, loss=631.926392, gradient_norm=4042.219727, lr=0.0001
+Step 1175/24340: epoch=1, loss=484.890747, gradient_norm=1146.520508, lr=0.0001
+Step 1200/24340: epoch=1, loss=555.968628, gradient_norm=3178.899170, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-001217
+Step 1225/24340: epoch=2, loss=516.150452, gradient_norm=6130.449707, lr=0.0001
+Step 1250/24340: epoch=2, loss=509.111877, gradient_norm=1062.315186, lr=0.0001
+Production throughput through step 1250: 2.607 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-001250
+Step 1275/24340: epoch=2, loss=538.134155, gradient_norm=2051.923828, lr=0.0001
+Step 1300/24340: epoch=2, loss=465.948914, gradient_norm=1894.348267, lr=0.0001
+Step 1325/24340: epoch=2, loss=466.745361, gradient_norm=1134.320557, lr=0.0001
+Step 1350/24340: epoch=2, loss=467.078430, gradient_norm=1340.534180, lr=0.0001
+Step 1375/24340: epoch=2, loss=530.735107, gradient_norm=2346.146240, lr=0.0001
+Step 1400/24340: epoch=2, loss=448.601501, gradient_norm=708.735046, lr=0.0001
+Step 1425/24340: epoch=2, loss=470.711548, gradient_norm=1310.918457, lr=0.0001
+Step 1450/24340: epoch=2, loss=535.935059, gradient_norm=30833.068359, lr=0.0001
+Step 1475/24340: epoch=2, loss=479.071075, gradient_norm=1052.103149, lr=0.0001
+Step 1500/24340: epoch=2, loss=495.686523, gradient_norm=3202.146973, lr=0.0001
+Production throughput through step 1500: 2.591 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-001500
+Step 1525/24340: epoch=2, loss=447.408722, gradient_norm=2180.789795, lr=0.0001
+Step 1550/24340: epoch=2, loss=446.842407, gradient_norm=880.967712, lr=0.0001
+Step 1575/24340: epoch=2, loss=482.473694, gradient_norm=9171.047852, lr=0.0001
+Step 1600/24340: epoch=2, loss=465.390625, gradient_norm=6088.426270, lr=0.0001
+Step 1625/24340: epoch=2, loss=446.467224, gradient_norm=9356.472656, lr=0.0001
+Step 1650/24340: epoch=2, loss=414.554565, gradient_norm=1102.009277, lr=0.0001
+Step 1675/24340: epoch=2, loss=487.741211, gradient_norm=948.171936, lr=0.0001
+Step 1700/24340: epoch=2, loss=447.866028, gradient_norm=1643.700684, lr=0.0001
+Step 1725/24340: epoch=2, loss=419.722107, gradient_norm=946.861206, lr=0.0001
+Step 1750/24340: epoch=2, loss=432.489075, gradient_norm=1109.376953, lr=0.0001
+Production throughput through step 1750: 2.577 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-001750
+Step 1775/24340: epoch=2, loss=394.331726, gradient_norm=1066.968140, lr=0.0001
+Step 1800/24340: epoch=2, loss=418.622314, gradient_norm=3267.706787, lr=0.0001
+Step 1825/24340: epoch=2, loss=407.655701, gradient_norm=2269.687500, lr=0.0001
+Step 1850/24340: epoch=2, loss=445.904602, gradient_norm=824.675537, lr=0.0001
+Step 1875/24340: epoch=2, loss=354.082947, gradient_norm=844.142639, lr=0.0001
+Step 1900/24340: epoch=2, loss=410.391296, gradient_norm=1124.370605, lr=0.0001
+Step 1925/24340: epoch=2, loss=448.534851, gradient_norm=1350.577881, lr=0.0001
+Step 1950/24340: epoch=2, loss=414.595093, gradient_norm=4133.553711, lr=0.0001
+Step 1975/24340: epoch=2, loss=423.313324, gradient_norm=3508.669678, lr=0.0001
+Step 2000/24340: epoch=2, loss=392.216431, gradient_norm=988.383301, lr=0.0001
+Production throughput through step 2000: 2.587 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-002000
+Step 2025/24340: epoch=2, loss=416.332214, gradient_norm=1699.394409, lr=0.0001
+Step 2050/24340: epoch=2, loss=421.730347, gradient_norm=1459.312622, lr=0.0001
+Step 2075/24340: epoch=2, loss=434.411743, gradient_norm=1321.533203, lr=0.0001
+Step 2100/24340: epoch=2, loss=416.593475, gradient_norm=1185.738159, lr=0.0001
+Step 2125/24340: epoch=2, loss=466.886475, gradient_norm=1093.994751, lr=0.0001
+Step 2150/24340: epoch=2, loss=418.517029, gradient_norm=943.765869, lr=0.0001
+Step 2175/24340: epoch=2, loss=364.598206, gradient_norm=1248.512329, lr=0.0001
+Step 2200/24340: epoch=2, loss=465.827576, gradient_norm=2075.041992, lr=0.0001
+Step 2225/24340: epoch=2, loss=342.924438, gradient_norm=961.093140, lr=0.0001
+Step 2250/24340: epoch=2, loss=338.386749, gradient_norm=1716.287964, lr=0.0001
+Production throughput through step 2250: 2.584 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-002250
+Step 2275/24340: epoch=2, loss=408.571625, gradient_norm=1184.136230, lr=0.0001
+Step 2300/24340: epoch=2, loss=384.622467, gradient_norm=983.245361, lr=0.0001
+Step 2325/24340: epoch=2, loss=394.832581, gradient_norm=1898.683960, lr=0.0001
+Step 2350/24340: epoch=2, loss=372.616486, gradient_norm=2215.639160, lr=0.0001
+Step 2375/24340: epoch=2, loss=392.586243, gradient_norm=1075.385376, lr=0.0001
+Step 2400/24340: epoch=2, loss=392.252899, gradient_norm=1953.196289, lr=0.0001
+Step 2425/24340: epoch=2, loss=378.256439, gradient_norm=2464.785889, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-002434
+Step 2450/24340: epoch=3, loss=369.062622, gradient_norm=1290.881714, lr=0.0001
+Step 2475/24340: epoch=3, loss=370.118652, gradient_norm=1304.075562, lr=0.0001
+Step 2500/24340: epoch=3, loss=364.583923, gradient_norm=8954.321289, lr=0.0001
+Production throughput through step 2500: 2.579 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-002500
+Step 2525/24340: epoch=3, loss=423.488647, gradient_norm=14515.193359, lr=0.0001
+Step 2550/24340: epoch=3, loss=335.561066, gradient_norm=977.776245, lr=0.0001
+Step 2575/24340: epoch=3, loss=374.926697, gradient_norm=977.606567, lr=0.0001
+Step 2600/24340: epoch=3, loss=424.508148, gradient_norm=988.315735, lr=0.0001
+Step 2625/24340: epoch=3, loss=351.063995, gradient_norm=1142.427734, lr=0.0001
+Step 2650/24340: epoch=3, loss=446.010010, gradient_norm=12643.923828, lr=0.0001
+Step 2675/24340: epoch=3, loss=354.634277, gradient_norm=1913.876831, lr=0.0001
+Step 2700/24340: epoch=3, loss=362.674744, gradient_norm=4851.710938, lr=0.0001
+Step 2725/24340: epoch=3, loss=415.719299, gradient_norm=2085.009521, lr=0.0001
+Step 2750/24340: epoch=3, loss=335.147827, gradient_norm=1403.257080, lr=0.0001
+Production throughput through step 2750: 2.553 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-002750
+Step 2775/24340: epoch=3, loss=333.145844, gradient_norm=1177.586304, lr=0.0001
+Step 2800/24340: epoch=3, loss=353.713562, gradient_norm=2163.579590, lr=0.0001
+Step 2825/24340: epoch=3, loss=352.542511, gradient_norm=1692.784302, lr=0.0001
+Step 2850/24340: epoch=3, loss=382.931061, gradient_norm=1696.166626, lr=0.0001
+Step 2875/24340: epoch=3, loss=352.943420, gradient_norm=1710.791748, lr=0.0001
+Step 2900/24340: epoch=3, loss=339.650482, gradient_norm=2262.660400, lr=0.0001
+Step 2925/24340: epoch=3, loss=505.706665, gradient_norm=3673.028320, lr=0.0001
+Step 2950/24340: epoch=3, loss=306.342163, gradient_norm=1056.011353, lr=0.0001
+Step 2975/24340: epoch=3, loss=326.355774, gradient_norm=851.303833, lr=0.0001
+Step 3000/24340: epoch=3, loss=308.683350, gradient_norm=1329.744629, lr=0.0001
+Production throughput through step 3000: 2.567 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-003000
+Step 3025/24340: epoch=3, loss=369.181946, gradient_norm=2803.549072, lr=0.0001
+Step 3050/24340: epoch=3, loss=316.590088, gradient_norm=2678.978271, lr=0.0001
+Step 3075/24340: epoch=3, loss=318.587189, gradient_norm=12557.090820, lr=0.0001
+Step 3100/24340: epoch=3, loss=361.182739, gradient_norm=1300.689575, lr=0.0001
+Step 3125/24340: epoch=3, loss=319.777527, gradient_norm=1321.171265, lr=0.0001
+Step 3150/24340: epoch=3, loss=308.384277, gradient_norm=1819.369873, lr=0.0001
+Step 3175/24340: epoch=3, loss=275.404907, gradient_norm=1281.824219, lr=0.0001
+Step 3200/24340: epoch=3, loss=293.195374, gradient_norm=874.243286, lr=0.0001
+Step 3225/24340: epoch=3, loss=404.982727, gradient_norm=1554.144409, lr=0.0001
+Step 3250/24340: epoch=3, loss=300.656403, gradient_norm=1951.885376, lr=0.0001
+Production throughput through step 3250: 2.573 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-003250
+Step 3275/24340: epoch=3, loss=307.381866, gradient_norm=1303.353027, lr=0.0001
+Step 3300/24340: epoch=3, loss=309.010651, gradient_norm=1365.938110, lr=0.0001
+Step 3325/24340: epoch=3, loss=317.488342, gradient_norm=1032.361450, lr=0.0001
+Step 3350/24340: epoch=3, loss=313.283844, gradient_norm=2305.271240, lr=0.0001
+Step 3375/24340: epoch=3, loss=356.111694, gradient_norm=2248.473877, lr=0.0001
+Step 3400/24340: epoch=3, loss=338.771667, gradient_norm=1656.723145, lr=0.0001
+Step 3425/24340: epoch=3, loss=418.815674, gradient_norm=5797.990234, lr=0.0001
+Step 3450/24340: epoch=3, loss=323.063629, gradient_norm=3194.990723, lr=0.0001
+Step 3475/24340: epoch=3, loss=298.895386, gradient_norm=1627.588379, lr=0.0001
+Step 3500/24340: epoch=3, loss=318.591187, gradient_norm=1032.555176, lr=0.0001
+Production throughput through step 3500: 2.562 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-003500
+Step 3525/24340: epoch=3, loss=379.081512, gradient_norm=1591.919922, lr=0.0001
+Step 3550/24340: epoch=3, loss=351.525452, gradient_norm=2287.431152, lr=0.0001
+Step 3575/24340: epoch=3, loss=261.684326, gradient_norm=1026.504028, lr=0.0001
+Step 3600/24340: epoch=3, loss=357.051941, gradient_norm=18897.414062, lr=0.0001
+Step 3625/24340: epoch=3, loss=334.070343, gradient_norm=1025.493164, lr=0.0001
+Step 3650/24340: epoch=3, loss=352.230896, gradient_norm=1486.231689, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-003651
+Step 3675/24340: epoch=4, loss=319.795441, gradient_norm=3064.261719, lr=0.0001
+Step 3700/24340: epoch=4, loss=426.467102, gradient_norm=1167.066162, lr=0.0001
+Step 3725/24340: epoch=4, loss=324.480255, gradient_norm=1235.368286, lr=0.0001
+Step 3750/24340: epoch=4, loss=385.389343, gradient_norm=54816.855469, lr=0.0001
+Production throughput through step 3750: 2.599 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-003750
+Step 3775/24340: epoch=4, loss=268.987427, gradient_norm=738.560486, lr=0.0001
+Step 3800/24340: epoch=4, loss=296.159058, gradient_norm=1726.998901, lr=0.0001
+Step 3825/24340: epoch=4, loss=308.903076, gradient_norm=2687.855713, lr=0.0001
+Step 3850/24340: epoch=4, loss=277.887482, gradient_norm=838.754883, lr=0.0001
+Step 3875/24340: epoch=4, loss=307.553009, gradient_norm=1253.311523, lr=0.0001
+Step 3900/24340: epoch=4, loss=281.387634, gradient_norm=2201.200928, lr=0.0001
+Step 3925/24340: epoch=4, loss=285.017456, gradient_norm=1276.322998, lr=0.0001
+Step 3950/24340: epoch=4, loss=307.768250, gradient_norm=838.652649, lr=0.0001
+Step 3975/24340: epoch=4, loss=278.759583, gradient_norm=1098.634644, lr=0.0001
+Step 4000/24340: epoch=4, loss=334.049988, gradient_norm=10443.881836, lr=0.0001
+Production throughput through step 4000: 2.553 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-004000
+Step 4025/24340: epoch=4, loss=323.483307, gradient_norm=1138.222656, lr=0.0001
+Step 4050/24340: epoch=4, loss=291.490631, gradient_norm=1218.979858, lr=0.0001
+Step 4075/24340: epoch=4, loss=244.051178, gradient_norm=1494.929443, lr=0.0001
+Step 4100/24340: epoch=4, loss=285.924713, gradient_norm=1821.466187, lr=0.0001
+Step 4125/24340: epoch=4, loss=275.365723, gradient_norm=9063.032227, lr=0.0001
+Step 4150/24340: epoch=4, loss=272.788330, gradient_norm=1842.556763, lr=0.0001
+Step 4175/24340: epoch=4, loss=288.284119, gradient_norm=1113.695801, lr=0.0001
+Step 4200/24340: epoch=4, loss=242.193634, gradient_norm=995.566162, lr=0.0001
+Step 4225/24340: epoch=4, loss=278.741943, gradient_norm=1902.188232, lr=0.0001
+Step 4250/24340: epoch=4, loss=365.463135, gradient_norm=2711.428711, lr=0.0001
+Production throughput through step 4250: 2.567 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-004250
+Step 4275/24340: epoch=4, loss=270.959686, gradient_norm=1921.613525, lr=0.0001
+Step 4300/24340: epoch=4, loss=367.540497, gradient_norm=2002.302734, lr=0.0001
+Step 4325/24340: epoch=4, loss=263.065979, gradient_norm=1669.602173, lr=0.0001
+Step 4350/24340: epoch=4, loss=274.583801, gradient_norm=1177.888794, lr=0.0001
+Step 4375/24340: epoch=4, loss=262.850952, gradient_norm=1294.679932, lr=0.0001
+Step 4400/24340: epoch=4, loss=275.392395, gradient_norm=1321.018311, lr=0.0001
+Step 4425/24340: epoch=4, loss=280.812103, gradient_norm=1555.240234, lr=0.0001
+Step 4450/24340: epoch=4, loss=296.781738, gradient_norm=1664.571655, lr=0.0001
+Step 4475/24340: epoch=4, loss=275.460083, gradient_norm=1579.254883, lr=0.0001
+Step 4500/24340: epoch=4, loss=263.920410, gradient_norm=3235.235352, lr=0.0001
+Production throughput through step 4500: 2.560 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-004500
+Step 4525/24340: epoch=4, loss=298.492737, gradient_norm=1210.611206, lr=0.0001
+Step 4550/24340: epoch=4, loss=227.755127, gradient_norm=833.200867, lr=0.0001
+Step 4575/24340: epoch=4, loss=280.718689, gradient_norm=1143.230591, lr=0.0001
+Step 4600/24340: epoch=4, loss=272.063660, gradient_norm=2314.982178, lr=0.0001
+Step 4625/24340: epoch=4, loss=268.968231, gradient_norm=924.171570, lr=0.0001
+Step 4650/24340: epoch=4, loss=321.263519, gradient_norm=1346.212646, lr=0.0001
+Step 4675/24340: epoch=4, loss=291.691040, gradient_norm=1236.799194, lr=0.0001
+Step 4700/24340: epoch=4, loss=292.651367, gradient_norm=3488.119385, lr=0.0001
+Step 4725/24340: epoch=4, loss=295.391022, gradient_norm=1218.886963, lr=0.0001
+Step 4750/24340: epoch=4, loss=255.435669, gradient_norm=2158.996094, lr=0.0001
+Production throughput through step 4750: 2.548 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-004750
+Step 4775/24340: epoch=4, loss=289.792053, gradient_norm=2868.861816, lr=0.0001
+Step 4800/24340: epoch=4, loss=316.608032, gradient_norm=5800.592285, lr=0.0001
+Step 4825/24340: epoch=4, loss=324.690247, gradient_norm=992.101624, lr=0.0001
+Step 4850/24340: epoch=4, loss=268.492035, gradient_norm=1597.106079, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-004868
+Step 4875/24340: epoch=5, loss=274.655060, gradient_norm=3669.693848, lr=0.0001
+Step 4900/24340: epoch=5, loss=266.177277, gradient_norm=3133.912109, lr=0.0001
+Step 4925/24340: epoch=5, loss=294.245575, gradient_norm=1283.294800, lr=0.0001
+Step 4950/24340: epoch=5, loss=257.118347, gradient_norm=2028.427979, lr=0.0001
+Step 4975/24340: epoch=5, loss=285.479553, gradient_norm=1796.870239, lr=0.0001
+Step 5000/24340: epoch=5, loss=258.152252, gradient_norm=1056.047363, lr=0.0001
+Production throughput through step 5000: 2.570 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-005000
+Step 5025/24340: epoch=5, loss=272.538666, gradient_norm=954.277954, lr=0.0001
+Step 5050/24340: epoch=5, loss=295.636078, gradient_norm=2454.480713, lr=0.0001
+Step 5075/24340: epoch=5, loss=263.610779, gradient_norm=1792.962524, lr=0.0001
+Step 5100/24340: epoch=5, loss=250.893158, gradient_norm=1037.999146, lr=0.0001
+Step 5125/24340: epoch=5, loss=239.093536, gradient_norm=1631.749390, lr=0.0001
+Step 5150/24340: epoch=5, loss=332.837799, gradient_norm=39920.656250, lr=0.0001
+Step 5175/24340: epoch=5, loss=282.328674, gradient_norm=2021.311035, lr=0.0001
+Step 5200/24340: epoch=5, loss=267.810059, gradient_norm=1025.348267, lr=0.0001
+Step 5225/24340: epoch=5, loss=227.087616, gradient_norm=1395.412842, lr=0.0001
+Step 5250/24340: epoch=5, loss=223.145493, gradient_norm=1435.364746, lr=0.0001
+Production throughput through step 5250: 2.550 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-005250
+Step 5275/24340: epoch=5, loss=260.027191, gradient_norm=900.705017, lr=0.0001
+Step 5300/24340: epoch=5, loss=249.408173, gradient_norm=22274.937500, lr=0.0001
+Step 5325/24340: epoch=5, loss=242.997910, gradient_norm=1030.679077, lr=0.0001
+Step 5350/24340: epoch=5, loss=254.280853, gradient_norm=1765.930054, lr=0.0001
+Step 5375/24340: epoch=5, loss=262.231049, gradient_norm=2265.839355, lr=0.0001
+Step 5400/24340: epoch=5, loss=249.967865, gradient_norm=1477.635376, lr=0.0001
+Step 5425/24340: epoch=5, loss=229.939758, gradient_norm=1165.715698, lr=0.0001
+Step 5450/24340: epoch=5, loss=232.662842, gradient_norm=1929.151733, lr=0.0001
+Step 5475/24340: epoch=5, loss=204.189392, gradient_norm=1971.418335, lr=0.0001
+Step 5500/24340: epoch=5, loss=239.159714, gradient_norm=1504.552856, lr=0.0001
+Production throughput through step 5500: 2.536 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-005500
+Step 5525/24340: epoch=5, loss=214.386887, gradient_norm=1354.701660, lr=0.0001
+Step 5550/24340: epoch=5, loss=240.752197, gradient_norm=1553.547241, lr=0.0001
+Step 5575/24340: epoch=5, loss=269.252319, gradient_norm=7364.044434, lr=0.0001
+Step 5600/24340: epoch=5, loss=296.109650, gradient_norm=4035.593506, lr=0.0001
+Step 5625/24340: epoch=5, loss=235.210724, gradient_norm=1961.461060, lr=0.0001
+Step 5650/24340: epoch=5, loss=287.870239, gradient_norm=1869.554077, lr=0.0001
+Step 5675/24340: epoch=5, loss=317.107452, gradient_norm=2810.033203, lr=0.0001
+Step 5700/24340: epoch=5, loss=229.524918, gradient_norm=1265.239258, lr=0.0001
+Step 5725/24340: epoch=5, loss=262.426971, gradient_norm=10668.863281, lr=0.0001
+Step 5750/24340: epoch=5, loss=250.836945, gradient_norm=2150.721191, lr=0.0001
+Production throughput through step 5750: 2.553 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-005750
+Step 5775/24340: epoch=5, loss=248.635864, gradient_norm=1573.015259, lr=0.0001
+Step 5800/24340: epoch=5, loss=295.166504, gradient_norm=2079.085693, lr=0.0001
+Step 5825/24340: epoch=5, loss=256.413757, gradient_norm=1880.851562, lr=0.0001
+Step 5850/24340: epoch=5, loss=258.219330, gradient_norm=3653.550537, lr=0.0001
+Step 5875/24340: epoch=5, loss=209.220749, gradient_norm=1397.411743, lr=0.0001
+Step 5900/24340: epoch=5, loss=260.210754, gradient_norm=3051.838135, lr=0.0001
+Step 5925/24340: epoch=5, loss=298.775757, gradient_norm=2495.451416, lr=0.0001
+Step 5950/24340: epoch=5, loss=199.006012, gradient_norm=1388.942627, lr=0.0001
+Step 5975/24340: epoch=5, loss=249.138062, gradient_norm=3358.903809, lr=0.0001
+Step 6000/24340: epoch=5, loss=272.193176, gradient_norm=2370.745605, lr=0.0001
+Production throughput through step 6000: 2.551 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-006000
+Step 6025/24340: epoch=5, loss=263.987396, gradient_norm=2310.054688, lr=0.0001
+Step 6050/24340: epoch=5, loss=228.245636, gradient_norm=1939.507812, lr=0.0001
+Step 6075/24340: epoch=5, loss=223.483627, gradient_norm=1410.858521, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-006085
+Step 6100/24340: epoch=6, loss=223.628082, gradient_norm=1743.807617, lr=0.0001
+Step 6125/24340: epoch=6, loss=241.208298, gradient_norm=1634.539429, lr=0.0001
+Step 6150/24340: epoch=6, loss=260.648865, gradient_norm=1446.238159, lr=0.0001
+Step 6175/24340: epoch=6, loss=245.435150, gradient_norm=1752.447754, lr=0.0001
+Step 6200/24340: epoch=6, loss=260.080475, gradient_norm=1633.156128, lr=0.0001
+Step 6225/24340: epoch=6, loss=280.018280, gradient_norm=2708.331055, lr=0.0001
+Step 6250/24340: epoch=6, loss=258.773346, gradient_norm=2408.355225, lr=0.0001
+Production throughput through step 6250: 2.565 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-006250
+Step 6275/24340: epoch=6, loss=234.763596, gradient_norm=1201.841309, lr=0.0001
+Step 6300/24340: epoch=6, loss=233.989929, gradient_norm=1950.186279, lr=0.0001
+Step 6325/24340: epoch=6, loss=242.901794, gradient_norm=2132.209717, lr=0.0001
+Step 6350/24340: epoch=6, loss=189.068695, gradient_norm=969.583618, lr=0.0001
+Step 6375/24340: epoch=6, loss=201.387909, gradient_norm=1976.829590, lr=0.0001
+Step 6400/24340: epoch=6, loss=212.462891, gradient_norm=2011.061890, lr=0.0001
+Step 6425/24340: epoch=6, loss=187.908401, gradient_norm=1436.500610, lr=0.0001
+Step 6450/24340: epoch=6, loss=229.733826, gradient_norm=3137.214600, lr=0.0001
+Step 6475/24340: epoch=6, loss=240.097137, gradient_norm=2926.034424, lr=0.0001
+Step 6500/24340: epoch=6, loss=227.586945, gradient_norm=1164.727295, lr=0.0001
+Production throughput through step 6500: 2.567 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-006500
+Step 6525/24340: epoch=6, loss=240.334549, gradient_norm=2581.924072, lr=0.0001
+Step 6550/24340: epoch=6, loss=226.014160, gradient_norm=2033.616089, lr=0.0001
+Step 6575/24340: epoch=6, loss=215.323105, gradient_norm=1908.088745, lr=0.0001
+Step 6600/24340: epoch=6, loss=245.880035, gradient_norm=1570.004272, lr=0.0001
+Step 6625/24340: epoch=6, loss=286.232208, gradient_norm=1222.605225, lr=0.0001
+Step 6650/24340: epoch=6, loss=219.976532, gradient_norm=2262.723877, lr=0.0001
+Step 6675/24340: epoch=6, loss=906.764404, gradient_norm=4823.169922, lr=0.0001
+Step 6700/24340: epoch=6, loss=182.105637, gradient_norm=1008.307678, lr=0.0001
+Step 6725/24340: epoch=6, loss=244.998611, gradient_norm=1372.624512, lr=0.0001
+Step 6750/24340: epoch=6, loss=226.755508, gradient_norm=2309.648193, lr=0.0001
+Production throughput through step 6750: 2.543 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-006750
+Step 6775/24340: epoch=6, loss=254.974564, gradient_norm=2801.657959, lr=0.0001
+Step 6800/24340: epoch=6, loss=236.071243, gradient_norm=1232.518921, lr=0.0001
+Step 6825/24340: epoch=6, loss=209.949997, gradient_norm=1265.262207, lr=0.0001
+Step 6850/24340: epoch=6, loss=238.167938, gradient_norm=1774.147705, lr=0.0001
+Step 6875/24340: epoch=6, loss=223.020599, gradient_norm=1466.590942, lr=0.0001
+Step 6900/24340: epoch=6, loss=206.715347, gradient_norm=1354.608521, lr=0.0001
+Step 6925/24340: epoch=6, loss=199.378860, gradient_norm=1026.202148, lr=0.0001
+Step 6950/24340: epoch=6, loss=224.283203, gradient_norm=4171.262207, lr=0.0001
+Step 6975/24340: epoch=6, loss=228.231934, gradient_norm=1786.647461, lr=0.0001
+Step 7000/24340: epoch=6, loss=264.743164, gradient_norm=7558.116211, lr=0.0001
+Production throughput through step 7000: 2.547 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-007000
+Step 7025/24340: epoch=6, loss=228.606781, gradient_norm=1316.744507, lr=0.0001
+Step 7050/24340: epoch=6, loss=226.040298, gradient_norm=900.776306, lr=0.0001
+Step 7075/24340: epoch=6, loss=211.112061, gradient_norm=1876.756836, lr=0.0001
+Step 7100/24340: epoch=6, loss=232.932373, gradient_norm=2261.351807, lr=0.0001
+Step 7125/24340: epoch=6, loss=234.759094, gradient_norm=1087.666504, lr=0.0001
+Step 7150/24340: epoch=6, loss=232.336578, gradient_norm=1634.694824, lr=0.0001
+Step 7175/24340: epoch=6, loss=267.808105, gradient_norm=1654.825317, lr=0.0001
+Step 7200/24340: epoch=6, loss=224.021408, gradient_norm=1214.975098, lr=0.0001
+Step 7225/24340: epoch=6, loss=267.269592, gradient_norm=1387.381104, lr=0.0001
+Step 7250/24340: epoch=6, loss=248.143677, gradient_norm=3065.805664, lr=0.0001
+Production throughput through step 7250: 2.554 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-007250
+Step 7275/24340: epoch=6, loss=220.243195, gradient_norm=2807.315918, lr=0.0001
+Step 7300/24340: epoch=6, loss=227.216766, gradient_norm=2006.017944, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-007302
+Step 7325/24340: epoch=7, loss=215.128571, gradient_norm=1762.868652, lr=0.0001
+Step 7350/24340: epoch=7, loss=206.407349, gradient_norm=2402.424072, lr=0.0001
+Step 7375/24340: epoch=7, loss=222.460403, gradient_norm=3487.760010, lr=0.0001
+Step 7400/24340: epoch=7, loss=209.338303, gradient_norm=1545.156982, lr=0.0001
+Step 7425/24340: epoch=7, loss=202.502686, gradient_norm=1646.051880, lr=0.0001
+Step 7450/24340: epoch=7, loss=229.409729, gradient_norm=2504.187988, lr=0.0001
+Step 7475/24340: epoch=7, loss=256.132690, gradient_norm=1319.712524, lr=0.0001
+Step 7500/24340: epoch=7, loss=192.639404, gradient_norm=2273.676514, lr=0.0001
+Production throughput through step 7500: 2.575 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-007500
+Step 7525/24340: epoch=7, loss=208.399078, gradient_norm=2969.139160, lr=0.0001
+Step 7550/24340: epoch=7, loss=293.034790, gradient_norm=4260.799316, lr=0.0001
+Step 7575/24340: epoch=7, loss=238.626495, gradient_norm=1290.691406, lr=0.0001
+Step 7600/24340: epoch=7, loss=255.497467, gradient_norm=6437.783691, lr=0.0001
+Step 7625/24340: epoch=7, loss=201.269165, gradient_norm=13132.292969, lr=0.0001
+Step 7650/24340: epoch=7, loss=225.803192, gradient_norm=1845.789795, lr=0.0001
+Step 7675/24340: epoch=7, loss=188.869568, gradient_norm=1705.159546, lr=0.0001
+Step 7700/24340: epoch=7, loss=178.379837, gradient_norm=1514.367798, lr=0.0001
+Step 7725/24340: epoch=7, loss=208.025101, gradient_norm=1662.506348, lr=0.0001
+Step 7750/24340: epoch=7, loss=199.675629, gradient_norm=959.415222, lr=0.0001
+Production throughput through step 7750: 2.559 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-007750
+Step 7775/24340: epoch=7, loss=222.398987, gradient_norm=1860.825928, lr=0.0001
+Step 7800/24340: epoch=7, loss=212.898163, gradient_norm=1651.864746, lr=0.0001
+Step 7825/24340: epoch=7, loss=202.345993, gradient_norm=1025.452759, lr=0.0001
+Step 7850/24340: epoch=7, loss=289.464325, gradient_norm=2440.262451, lr=0.0001
+Step 7875/24340: epoch=7, loss=201.786621, gradient_norm=2713.826172, lr=0.0001
+Step 7900/24340: epoch=7, loss=237.401031, gradient_norm=3746.926758, lr=0.0001
+Step 7925/24340: epoch=7, loss=225.684021, gradient_norm=2539.324951, lr=0.0001
+Step 7950/24340: epoch=7, loss=1439.978882, gradient_norm=32363.300781, lr=0.0001
+Step 7975/24340: epoch=7, loss=205.193024, gradient_norm=3050.177979, lr=0.0001
+Step 8000/24340: epoch=7, loss=228.960754, gradient_norm=2418.781982, lr=0.0001
+Production throughput through step 8000: 2.548 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-008000
+Step 8025/24340: epoch=7, loss=198.996490, gradient_norm=1459.609985, lr=0.0001
+Step 8050/24340: epoch=7, loss=215.472473, gradient_norm=1150.163086, lr=0.0001
+Step 8075/24340: epoch=7, loss=243.539337, gradient_norm=3697.057861, lr=0.0001
+Step 8100/24340: epoch=7, loss=219.484680, gradient_norm=2536.492188, lr=0.0001
+Step 8125/24340: epoch=7, loss=206.976349, gradient_norm=2095.539062, lr=0.0001
+Step 8150/24340: epoch=7, loss=207.819031, gradient_norm=1360.364136, lr=0.0001
+Step 8175/24340: epoch=7, loss=224.003754, gradient_norm=3006.688232, lr=0.0001
+Step 8200/24340: epoch=7, loss=187.135010, gradient_norm=1466.898804, lr=0.0001
+Step 8225/24340: epoch=7, loss=184.159958, gradient_norm=1990.475586, lr=0.0001
+Step 8250/24340: epoch=7, loss=213.072250, gradient_norm=3258.233154, lr=0.0001
+Production throughput through step 8250: 2.551 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-008250
+Step 8275/24340: epoch=7, loss=206.992828, gradient_norm=2139.355957, lr=0.0001
+Step 8300/24340: epoch=7, loss=261.684082, gradient_norm=2851.162109, lr=0.0001
+Step 8325/24340: epoch=7, loss=222.660980, gradient_norm=2669.569092, lr=0.0001
+Step 8350/24340: epoch=7, loss=208.130035, gradient_norm=2117.705322, lr=0.0001
+Step 8375/24340: epoch=7, loss=227.653168, gradient_norm=1515.647583, lr=0.0001
+Step 8400/24340: epoch=7, loss=193.523666, gradient_norm=1712.046387, lr=0.0001
+Step 8425/24340: epoch=7, loss=203.464523, gradient_norm=1712.544678, lr=0.0001
+Step 8450/24340: epoch=7, loss=207.086548, gradient_norm=1743.801514, lr=0.0001
+Step 8475/24340: epoch=7, loss=195.773361, gradient_norm=1518.497314, lr=0.0001
+Step 8500/24340: epoch=7, loss=180.336411, gradient_norm=1161.003906, lr=0.0001
+Production throughput through step 8500: 2.554 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-008500
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-008519
+Step 8525/24340: epoch=8, loss=177.711578, gradient_norm=2389.686523, lr=0.0001
+Step 8550/24340: epoch=8, loss=198.362549, gradient_norm=1987.167114, lr=0.0001
+Step 8575/24340: epoch=8, loss=177.080292, gradient_norm=3609.633301, lr=0.0001
+Step 8600/24340: epoch=8, loss=193.755676, gradient_norm=2772.483398, lr=0.0001
+Step 8625/24340: epoch=8, loss=204.590271, gradient_norm=2093.358643, lr=0.0001
+Step 8650/24340: epoch=8, loss=198.160507, gradient_norm=2146.657959, lr=0.0001
+Step 8675/24340: epoch=8, loss=228.479187, gradient_norm=2074.742188, lr=0.0001
+Step 8700/24340: epoch=8, loss=210.669098, gradient_norm=1405.548218, lr=0.0001
+Step 8725/24340: epoch=8, loss=219.371262, gradient_norm=3991.351318, lr=0.0001
+Step 8750/24340: epoch=8, loss=200.668365, gradient_norm=2115.110840, lr=0.0001
+Production throughput through step 8750: 2.577 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-008750
+Step 8775/24340: epoch=8, loss=236.306503, gradient_norm=1498.076904, lr=0.0001
+Step 8800/24340: epoch=8, loss=234.921967, gradient_norm=1695.392090, lr=0.0001
+Step 8825/24340: epoch=8, loss=208.631409, gradient_norm=975.039734, lr=0.0001
+Step 8850/24340: epoch=8, loss=214.841064, gradient_norm=2180.930908, lr=0.0001
+Step 8875/24340: epoch=8, loss=189.580078, gradient_norm=2285.954346, lr=0.0001
+Step 8900/24340: epoch=8, loss=1262.449097, gradient_norm=7167.239258, lr=0.0001
+Step 8925/24340: epoch=8, loss=205.923584, gradient_norm=1396.002197, lr=0.0001
+Step 8950/24340: epoch=8, loss=191.598511, gradient_norm=1713.140869, lr=0.0001
+Step 8975/24340: epoch=8, loss=182.575943, gradient_norm=2658.232422, lr=0.0001
+Step 9000/24340: epoch=8, loss=291.262085, gradient_norm=3212.210693, lr=0.0001
+Production throughput through step 9000: 2.545 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-009000
+Step 9025/24340: epoch=8, loss=189.801422, gradient_norm=2649.031982, lr=0.0001
+Step 9050/24340: epoch=8, loss=182.160141, gradient_norm=1610.049805, lr=0.0001
+Step 9075/24340: epoch=8, loss=180.047745, gradient_norm=1944.307129, lr=0.0001
+Step 9100/24340: epoch=8, loss=188.821121, gradient_norm=2362.859619, lr=0.0001
+Step 9125/24340: epoch=8, loss=183.862823, gradient_norm=3495.298584, lr=0.0001
+Step 9150/24340: epoch=8, loss=210.376343, gradient_norm=1637.801392, lr=0.0001
+Step 9175/24340: epoch=8, loss=216.514465, gradient_norm=1158.973145, lr=0.0001
+Step 9200/24340: epoch=8, loss=195.616791, gradient_norm=2551.028809, lr=0.0001
+Step 9225/24340: epoch=8, loss=184.105682, gradient_norm=1425.237793, lr=0.0001
+Step 9250/24340: epoch=8, loss=178.485504, gradient_norm=1847.393188, lr=0.0001
+Production throughput through step 9250: 2.551 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-009250
+Step 9275/24340: epoch=8, loss=189.856094, gradient_norm=1807.992920, lr=0.0001
+Step 9300/24340: epoch=8, loss=311.666412, gradient_norm=4627.568359, lr=0.0001
+Step 9325/24340: epoch=8, loss=194.852615, gradient_norm=1520.583252, lr=0.0001
+Step 9350/24340: epoch=8, loss=217.468506, gradient_norm=4011.829102, lr=0.0001
+Step 9375/24340: epoch=8, loss=212.380310, gradient_norm=4308.333496, lr=0.0001
+Step 9400/24340: epoch=8, loss=231.047913, gradient_norm=1633.205688, lr=0.0001
+Step 9425/24340: epoch=8, loss=213.446777, gradient_norm=2098.402100, lr=0.0001
+Step 9450/24340: epoch=8, loss=195.484482, gradient_norm=1213.701538, lr=0.0001
+Step 9475/24340: epoch=8, loss=195.340637, gradient_norm=3896.115723, lr=0.0001
+Step 9500/24340: epoch=8, loss=197.468781, gradient_norm=2842.160156, lr=0.0001
+Production throughput through step 9500: 2.558 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-009500
+Step 9525/24340: epoch=8, loss=202.487152, gradient_norm=2260.426025, lr=0.0001
+Step 9550/24340: epoch=8, loss=203.417282, gradient_norm=1314.333008, lr=0.0001
+Step 9575/24340: epoch=8, loss=238.906860, gradient_norm=2197.033203, lr=0.0001
+Step 9600/24340: epoch=8, loss=212.275772, gradient_norm=2230.805664, lr=0.0001
+Step 9625/24340: epoch=8, loss=203.947830, gradient_norm=3046.935059, lr=0.0001
+Step 9650/24340: epoch=8, loss=222.723633, gradient_norm=1490.077881, lr=0.0001
+Step 9675/24340: epoch=8, loss=214.015930, gradient_norm=2777.052246, lr=0.0001
+Step 9700/24340: epoch=8, loss=197.364929, gradient_norm=3650.646973, lr=0.0001
+Step 9725/24340: epoch=8, loss=204.356277, gradient_norm=1196.321777, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-009736
+Step 9750/24340: epoch=9, loss=164.682953, gradient_norm=1571.023926, lr=0.0001
+Production throughput through step 9750: 2.585 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-009750
+Step 9775/24340: epoch=9, loss=298.734039, gradient_norm=6240.910156, lr=0.0001
+Step 9800/24340: epoch=9, loss=193.070572, gradient_norm=1787.826416, lr=0.0001
+Step 9825/24340: epoch=9, loss=216.981918, gradient_norm=2810.276855, lr=0.0001
+Step 9850/24340: epoch=9, loss=186.109665, gradient_norm=2008.240967, lr=0.0001
+Step 9875/24340: epoch=9, loss=240.948441, gradient_norm=10309.375000, lr=0.0001
+Step 9900/24340: epoch=9, loss=204.347626, gradient_norm=1450.288208, lr=0.0001
+Step 9925/24340: epoch=9, loss=198.752563, gradient_norm=4422.988770, lr=0.0001
+Step 9950/24340: epoch=9, loss=264.902924, gradient_norm=1739.182373, lr=0.0001
+Step 9975/24340: epoch=9, loss=173.682739, gradient_norm=2033.532349, lr=0.0001
+Step 10000/24340: epoch=9, loss=219.683472, gradient_norm=2199.120850, lr=0.0001
+Production throughput through step 10000: 2.542 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-010000
+Step 10025/24340: epoch=9, loss=176.378189, gradient_norm=1517.583984, lr=0.0001
+Step 10050/24340: epoch=9, loss=181.684128, gradient_norm=1147.301758, lr=0.0001
+Step 10075/24340: epoch=9, loss=245.407410, gradient_norm=4126.495605, lr=0.0001
+Step 10100/24340: epoch=9, loss=213.656265, gradient_norm=1515.229492, lr=0.0001
+Step 10125/24340: epoch=9, loss=200.169861, gradient_norm=1797.191406, lr=0.0001
+Step 10150/24340: epoch=9, loss=199.965027, gradient_norm=899.172241, lr=0.0001
+Step 10175/24340: epoch=9, loss=160.394714, gradient_norm=1558.018433, lr=0.0001
+Step 10200/24340: epoch=9, loss=219.001587, gradient_norm=3184.885254, lr=0.0001
+Step 10225/24340: epoch=9, loss=184.004700, gradient_norm=4015.530029, lr=0.0001
+Step 10250/24340: epoch=9, loss=187.789322, gradient_norm=2533.478516, lr=0.0001
+Production throughput through step 10250: 2.544 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-010250
+Step 10275/24340: epoch=9, loss=187.224182, gradient_norm=2220.344971, lr=0.0001
+Step 10300/24340: epoch=9, loss=201.609085, gradient_norm=2529.795166, lr=0.0001
+Step 10325/24340: epoch=9, loss=188.837616, gradient_norm=6272.182129, lr=0.0001
+Step 10350/24340: epoch=9, loss=170.547058, gradient_norm=1585.995361, lr=0.0001
+Step 10375/24340: epoch=9, loss=224.459595, gradient_norm=1580.648193, lr=0.0001
+Step 10400/24340: epoch=9, loss=180.365097, gradient_norm=3452.691895, lr=0.0001
+Step 10425/24340: epoch=9, loss=2434.205566, gradient_norm=2179.529785, lr=0.0001
+Step 10450/24340: epoch=9, loss=180.439667, gradient_norm=2617.480957, lr=0.0001
+Step 10475/24340: epoch=9, loss=168.726242, gradient_norm=1666.072388, lr=0.0001
+Step 10500/24340: epoch=9, loss=211.550446, gradient_norm=1685.748535, lr=0.0001
+Production throughput through step 10500: 2.540 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-010500
+Step 10525/24340: epoch=9, loss=140.384811, gradient_norm=1044.731934, lr=0.0001
+Step 10550/24340: epoch=9, loss=186.601379, gradient_norm=1794.775635, lr=0.0001
+Step 10575/24340: epoch=9, loss=171.674088, gradient_norm=1450.577026, lr=0.0001
+Step 10600/24340: epoch=9, loss=200.309143, gradient_norm=1530.603760, lr=0.0001
+Step 10625/24340: epoch=9, loss=170.774475, gradient_norm=7643.050781, lr=0.0001
+Step 10650/24340: epoch=9, loss=198.439743, gradient_norm=2355.505127, lr=0.0001
+Step 10675/24340: epoch=9, loss=242.696320, gradient_norm=2150.153076, lr=0.0001
+Step 10700/24340: epoch=9, loss=222.779892, gradient_norm=3491.901123, lr=0.0001
+Step 10725/24340: epoch=9, loss=177.152802, gradient_norm=1906.393555, lr=0.0001
+Step 10750/24340: epoch=9, loss=198.927704, gradient_norm=3612.236328, lr=0.0001
+Production throughput through step 10750: 2.553 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-010750
+Step 10775/24340: epoch=9, loss=152.094330, gradient_norm=2090.233643, lr=0.0001
+Step 10800/24340: epoch=9, loss=184.061432, gradient_norm=2110.621826, lr=0.0001
+Step 10825/24340: epoch=9, loss=194.715286, gradient_norm=3179.137207, lr=0.0001
+Step 10850/24340: epoch=9, loss=176.153198, gradient_norm=2421.337158, lr=0.0001
+Step 10875/24340: epoch=9, loss=182.916931, gradient_norm=2827.313232, lr=0.0001
+Step 10900/24340: epoch=9, loss=155.132141, gradient_norm=1775.431885, lr=0.0001
+Step 10925/24340: epoch=9, loss=147.217911, gradient_norm=1370.919312, lr=0.0001
+Step 10950/24340: epoch=9, loss=179.618774, gradient_norm=2931.481445, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-010953
+Step 10975/24340: epoch=10, loss=181.101501, gradient_norm=1162.320435, lr=0.0001
+Step 11000/24340: epoch=10, loss=172.861465, gradient_norm=1489.901367, lr=0.0001
+Production throughput through step 11000: 2.583 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-011000
+Step 11025/24340: epoch=10, loss=258.427368, gradient_norm=3030.497559, lr=0.0001
+Step 11050/24340: epoch=10, loss=156.223557, gradient_norm=2495.644043, lr=0.0001
+Step 11075/24340: epoch=10, loss=177.180420, gradient_norm=1701.692139, lr=0.0001
+Step 11100/24340: epoch=10, loss=183.935669, gradient_norm=1810.604614, lr=0.0001
+Step 11125/24340: epoch=10, loss=202.229584, gradient_norm=1504.649170, lr=0.0001
+Step 11150/24340: epoch=10, loss=125.730652, gradient_norm=1596.579468, lr=0.0001
+Step 11175/24340: epoch=10, loss=183.912659, gradient_norm=2591.006104, lr=0.0001
+Step 11200/24340: epoch=10, loss=222.991959, gradient_norm=3757.549561, lr=0.0001
+Step 11225/24340: epoch=10, loss=181.158401, gradient_norm=1707.665039, lr=0.0001
+Step 11250/24340: epoch=10, loss=187.602570, gradient_norm=2349.221924, lr=0.0001
+Production throughput through step 11250: 2.577 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-011250
+Step 11275/24340: epoch=10, loss=203.921524, gradient_norm=1299.474365, lr=0.0001
+Step 11300/24340: epoch=10, loss=162.397247, gradient_norm=1060.166016, lr=0.0001
+Step 11325/24340: epoch=10, loss=158.262817, gradient_norm=1836.953491, lr=0.0001
+Step 11350/24340: epoch=10, loss=187.682434, gradient_norm=1385.437622, lr=0.0001
+Step 11375/24340: epoch=10, loss=403.798248, gradient_norm=13935.551758, lr=0.0001
+Step 11400/24340: epoch=10, loss=216.734924, gradient_norm=2531.191406, lr=0.0001
+Step 11425/24340: epoch=10, loss=589.824707, gradient_norm=30575.484375, lr=0.0001
+Step 11450/24340: epoch=10, loss=215.912704, gradient_norm=3348.235352, lr=0.0001
+Step 11475/24340: epoch=10, loss=203.491013, gradient_norm=1247.407349, lr=0.0001
+Step 11500/24340: epoch=10, loss=171.240891, gradient_norm=1045.954346, lr=0.0001
+Production throughput through step 11500: 2.544 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-011500
+Step 11525/24340: epoch=10, loss=163.478149, gradient_norm=1856.411377, lr=0.0001
+Step 11550/24340: epoch=10, loss=174.386780, gradient_norm=4159.204590, lr=0.0001
+Step 11575/24340: epoch=10, loss=174.214813, gradient_norm=2081.620361, lr=0.0001
+Step 11600/24340: epoch=10, loss=198.365753, gradient_norm=2752.507080, lr=0.0001
+Step 11625/24340: epoch=10, loss=195.651093, gradient_norm=2866.714844, lr=0.0001
+Step 11650/24340: epoch=10, loss=202.402496, gradient_norm=3353.053467, lr=0.0001
+Step 11675/24340: epoch=10, loss=177.723343, gradient_norm=1841.328979, lr=0.0001
+Step 11700/24340: epoch=10, loss=148.665115, gradient_norm=1745.188477, lr=0.0001
+Step 11725/24340: epoch=10, loss=215.488541, gradient_norm=4352.880859, lr=0.0001
+Step 11750/24340: epoch=10, loss=184.757172, gradient_norm=2142.382324, lr=0.0001
+Production throughput through step 11750: 2.539 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-011750
+Step 11775/24340: epoch=10, loss=188.035110, gradient_norm=1908.657471, lr=0.0001
+Step 11800/24340: epoch=10, loss=198.168457, gradient_norm=1150.977661, lr=0.0001
+Step 11825/24340: epoch=10, loss=181.905396, gradient_norm=1696.772339, lr=0.0001
+Step 11850/24340: epoch=10, loss=168.050293, gradient_norm=1780.649658, lr=0.0001
+Step 11875/24340: epoch=10, loss=167.970840, gradient_norm=1682.026367, lr=0.0001
+Step 11900/24340: epoch=10, loss=183.936264, gradient_norm=1948.946777, lr=0.0001
+Step 11925/24340: epoch=10, loss=198.352295, gradient_norm=2481.951660, lr=0.0001
+Step 11950/24340: epoch=10, loss=162.888916, gradient_norm=2581.260254, lr=0.0001
+Step 11975/24340: epoch=10, loss=195.587494, gradient_norm=2460.552490, lr=0.0001
+Step 12000/24340: epoch=10, loss=170.373596, gradient_norm=1482.348511, lr=0.0001
+Production throughput through step 12000: 2.552 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-012000
+Step 12025/24340: epoch=10, loss=147.164581, gradient_norm=1324.640381, lr=0.0001
+Step 12050/24340: epoch=10, loss=152.208527, gradient_norm=3252.917236, lr=0.0001
+Step 12075/24340: epoch=10, loss=166.904953, gradient_norm=2675.890869, lr=0.0001
+Step 12100/24340: epoch=10, loss=178.883453, gradient_norm=2198.769775, lr=0.0001
+Step 12125/24340: epoch=10, loss=158.346893, gradient_norm=1373.932129, lr=0.0001
+Step 12150/24340: epoch=10, loss=164.104248, gradient_norm=4285.117676, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-012170
+Step 12175/24340: epoch=11, loss=175.980255, gradient_norm=1707.197266, lr=0.0001
+Step 12200/24340: epoch=11, loss=153.663559, gradient_norm=2025.718140, lr=0.0001
+Step 12225/24340: epoch=11, loss=152.274216, gradient_norm=1935.518555, lr=0.0001
+Step 12250/24340: epoch=11, loss=161.113907, gradient_norm=1674.716553, lr=0.0001
+Production throughput through step 12250: 2.571 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-012250
+Step 12275/24340: epoch=11, loss=160.786209, gradient_norm=2128.262207, lr=0.0001
+Step 12300/24340: epoch=11, loss=157.447571, gradient_norm=1066.389893, lr=0.0001
+Step 12325/24340: epoch=11, loss=172.727036, gradient_norm=1706.056519, lr=0.0001
+Step 12350/24340: epoch=11, loss=182.447540, gradient_norm=3046.720947, lr=0.0001
+Step 12375/24340: epoch=11, loss=171.263428, gradient_norm=1777.855469, lr=0.0001
+Step 12400/24340: epoch=11, loss=191.398346, gradient_norm=4197.936035, lr=0.0001
+Step 12425/24340: epoch=11, loss=208.897156, gradient_norm=2883.694092, lr=0.0001
+Step 12450/24340: epoch=11, loss=182.533966, gradient_norm=1584.002075, lr=0.0001
+Step 12475/24340: epoch=11, loss=141.021423, gradient_norm=1899.370728, lr=0.0001
+Step 12500/24340: epoch=11, loss=168.800705, gradient_norm=1014.370850, lr=0.0001
+Production throughput through step 12500: 2.560 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-012500
+Step 12525/24340: epoch=11, loss=185.175781, gradient_norm=1355.598999, lr=0.0001
+Step 12550/24340: epoch=11, loss=131.308655, gradient_norm=1537.061768, lr=0.0001
+Step 12575/24340: epoch=11, loss=174.854919, gradient_norm=1363.136597, lr=0.0001
+Step 12600/24340: epoch=11, loss=196.858795, gradient_norm=2885.029785, lr=0.0001
+Step 12625/24340: epoch=11, loss=169.326080, gradient_norm=1790.149902, lr=0.0001
+Step 12650/24340: epoch=11, loss=172.998383, gradient_norm=1208.689209, lr=0.0001
+Step 12675/24340: epoch=11, loss=160.459396, gradient_norm=1523.960083, lr=0.0001
+Step 12700/24340: epoch=11, loss=188.173950, gradient_norm=3002.103027, lr=0.0001
+Step 12725/24340: epoch=11, loss=190.928162, gradient_norm=1793.772949, lr=0.0001
+Step 12750/24340: epoch=11, loss=131.101974, gradient_norm=2016.253540, lr=0.0001
+Production throughput through step 12750: 2.543 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-012750
+Step 12775/24340: epoch=11, loss=165.195755, gradient_norm=1993.426025, lr=0.0001
+Step 12800/24340: epoch=11, loss=197.499191, gradient_norm=1869.702515, lr=0.0001
+Step 12825/24340: epoch=11, loss=153.427536, gradient_norm=1505.004028, lr=0.0001
+Step 12850/24340: epoch=11, loss=156.312363, gradient_norm=3572.666260, lr=0.0001
+Step 12875/24340: epoch=11, loss=185.612747, gradient_norm=3173.795166, lr=0.0001
+Step 12900/24340: epoch=11, loss=191.329803, gradient_norm=5886.710449, lr=0.0001
+Step 12925/24340: epoch=11, loss=171.422775, gradient_norm=2135.492920, lr=0.0001
+Step 12950/24340: epoch=11, loss=138.191742, gradient_norm=1651.251709, lr=0.0001
+Step 12975/24340: epoch=11, loss=150.897430, gradient_norm=1475.746704, lr=0.0001
+Step 13000/24340: epoch=11, loss=137.467209, gradient_norm=1507.287231, lr=0.0001
+Production throughput through step 13000: 2.559 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-013000
+Step 13025/24340: epoch=11, loss=175.807434, gradient_norm=2919.118164, lr=0.0001
+Step 13050/24340: epoch=11, loss=170.869736, gradient_norm=2240.904541, lr=0.0001
+Step 13075/24340: epoch=11, loss=182.824158, gradient_norm=2450.597900, lr=0.0001
+Step 13100/24340: epoch=11, loss=198.348755, gradient_norm=2178.131592, lr=0.0001
+Step 13125/24340: epoch=11, loss=150.640900, gradient_norm=2851.435059, lr=0.0001
+Step 13150/24340: epoch=11, loss=167.776367, gradient_norm=1139.292480, lr=0.0001
+Step 13175/24340: epoch=11, loss=139.775803, gradient_norm=2145.675049, lr=0.0001
+Step 13200/24340: epoch=11, loss=188.387192, gradient_norm=5285.479980, lr=0.0001
+Step 13225/24340: epoch=11, loss=175.670776, gradient_norm=2218.859131, lr=0.0001
+Step 13250/24340: epoch=11, loss=189.126617, gradient_norm=2231.471436, lr=0.0001
+Production throughput through step 13250: 2.547 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-013250
+Step 13275/24340: epoch=11, loss=149.559952, gradient_norm=1628.290894, lr=0.0001
+Step 13300/24340: epoch=11, loss=178.488678, gradient_norm=1186.270630, lr=0.0001
+Step 13325/24340: epoch=11, loss=190.523743, gradient_norm=3773.705078, lr=0.0001
+Step 13350/24340: epoch=11, loss=148.860382, gradient_norm=1615.550415, lr=0.0001
+Step 13375/24340: epoch=11, loss=234.580185, gradient_norm=5033.182129, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-013387
+Step 13400/24340: epoch=12, loss=159.034454, gradient_norm=2399.363037, lr=0.0001
+Step 13425/24340: epoch=12, loss=131.401474, gradient_norm=1363.005615, lr=0.0001
+Step 13450/24340: epoch=12, loss=170.141022, gradient_norm=1504.101807, lr=0.0001
+Step 13475/24340: epoch=12, loss=151.922592, gradient_norm=1905.575806, lr=0.0001
+Step 13500/24340: epoch=12, loss=157.747726, gradient_norm=1690.418823, lr=0.0001
+Production throughput through step 13500: 2.572 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-013500
+Step 13525/24340: epoch=12, loss=125.189537, gradient_norm=1166.381470, lr=0.0001
+Step 13550/24340: epoch=12, loss=158.081833, gradient_norm=1908.938965, lr=0.0001
+Step 13575/24340: epoch=12, loss=176.412674, gradient_norm=2506.501465, lr=0.0001
+Step 13600/24340: epoch=12, loss=186.673233, gradient_norm=1935.986938, lr=0.0001
+Step 13625/24340: epoch=12, loss=192.791229, gradient_norm=3246.243896, lr=0.0001
+Step 13650/24340: epoch=12, loss=196.074905, gradient_norm=4475.032227, lr=0.0001
+Step 13675/24340: epoch=12, loss=192.055954, gradient_norm=2127.405762, lr=0.0001
+Step 13700/24340: epoch=12, loss=131.899780, gradient_norm=1577.137451, lr=0.0001
+Step 13725/24340: epoch=12, loss=159.270630, gradient_norm=1812.030273, lr=0.0001
+Step 13750/24340: epoch=12, loss=167.143173, gradient_norm=2114.280518, lr=0.0001
+Production throughput through step 13750: 2.547 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-013750
+Step 13775/24340: epoch=12, loss=153.994202, gradient_norm=1475.133667, lr=0.0001
+Step 13800/24340: epoch=12, loss=170.892517, gradient_norm=665.152039, lr=0.0001
+Step 13825/24340: epoch=12, loss=192.007004, gradient_norm=3920.935547, lr=0.0001
+Step 13850/24340: epoch=12, loss=177.705231, gradient_norm=1431.272949, lr=0.0001
+Step 13875/24340: epoch=12, loss=151.872803, gradient_norm=2289.986572, lr=0.0001
+Step 13900/24340: epoch=12, loss=187.605927, gradient_norm=3737.852539, lr=0.0001
+Step 13925/24340: epoch=12, loss=204.358810, gradient_norm=1530.666016, lr=0.0001
+Step 13950/24340: epoch=12, loss=168.975555, gradient_norm=1556.865601, lr=0.0001
+Step 13975/24340: epoch=12, loss=156.195923, gradient_norm=2965.885742, lr=0.0001
+Step 14000/24340: epoch=12, loss=152.577393, gradient_norm=3112.329590, lr=0.0001
+Production throughput through step 14000: 2.560 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-014000
+Step 14025/24340: epoch=12, loss=142.429337, gradient_norm=2917.805908, lr=0.0001
+Step 14050/24340: epoch=12, loss=158.077103, gradient_norm=1157.935669, lr=0.0001
+Step 14075/24340: epoch=12, loss=133.762573, gradient_norm=1263.270508, lr=0.0001
+Step 14100/24340: epoch=12, loss=184.700378, gradient_norm=3928.804688, lr=0.0001
+Step 14125/24340: epoch=12, loss=148.082779, gradient_norm=801.192688, lr=0.0001
+Step 14150/24340: epoch=12, loss=198.250473, gradient_norm=1635.816650, lr=0.0001
+Step 14175/24340: epoch=12, loss=205.936966, gradient_norm=2895.257568, lr=0.0001
+Step 14200/24340: epoch=12, loss=183.782471, gradient_norm=2525.695068, lr=0.0001
+Step 14225/24340: epoch=12, loss=155.284119, gradient_norm=2190.941895, lr=0.0001
+Step 14250/24340: epoch=12, loss=167.629089, gradient_norm=4566.324219, lr=0.0001
+Production throughput through step 14250: 2.562 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-014250
+Step 14275/24340: epoch=12, loss=152.093002, gradient_norm=2044.174438, lr=0.0001
+Step 14300/24340: epoch=12, loss=141.468628, gradient_norm=1748.876587, lr=0.0001
+Step 14325/24340: epoch=12, loss=155.149902, gradient_norm=896.324951, lr=0.0001
+Step 14350/24340: epoch=12, loss=144.013916, gradient_norm=2310.425049, lr=0.0001
+Step 14375/24340: epoch=12, loss=146.755524, gradient_norm=1392.563721, lr=0.0001
+Step 14400/24340: epoch=12, loss=163.523010, gradient_norm=1644.201904, lr=0.0001
+Step 14425/24340: epoch=12, loss=159.068359, gradient_norm=2262.272461, lr=0.0001
+Step 14450/24340: epoch=12, loss=149.718811, gradient_norm=888.698181, lr=0.0001
+Step 14475/24340: epoch=12, loss=160.507584, gradient_norm=1982.695190, lr=0.0001
+Step 14500/24340: epoch=12, loss=150.332870, gradient_norm=1151.236816, lr=0.0001
+Production throughput through step 14500: 2.548 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-014500
+Step 14525/24340: epoch=12, loss=145.839081, gradient_norm=2682.572510, lr=0.0001
+Step 14550/24340: epoch=12, loss=189.537308, gradient_norm=2562.992432, lr=0.0001
+Step 14575/24340: epoch=12, loss=185.153656, gradient_norm=4520.021973, lr=0.0001
+Step 14600/24340: epoch=12, loss=143.438095, gradient_norm=1758.935425, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-014604
+Step 14625/24340: epoch=13, loss=137.937332, gradient_norm=1333.747925, lr=0.0001
+Step 14650/24340: epoch=13, loss=151.366302, gradient_norm=2888.287598, lr=0.0001
+Step 14675/24340: epoch=13, loss=123.092438, gradient_norm=1901.927368, lr=0.0001
+Step 14700/24340: epoch=13, loss=189.023438, gradient_norm=2495.414062, lr=0.0001
+Step 14725/24340: epoch=13, loss=173.018936, gradient_norm=3616.525635, lr=0.0001
+Step 14750/24340: epoch=13, loss=153.770416, gradient_norm=3504.254639, lr=0.0001
+Production throughput through step 14750: 2.556 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-014750
+Step 14775/24340: epoch=13, loss=164.738785, gradient_norm=1067.595093, lr=0.0001
+Step 14800/24340: epoch=13, loss=143.614532, gradient_norm=2142.807617, lr=0.0001
+Step 14825/24340: epoch=13, loss=156.534882, gradient_norm=1496.320801, lr=0.0001
+Step 14850/24340: epoch=13, loss=144.533783, gradient_norm=2573.406494, lr=0.0001
+Step 14875/24340: epoch=13, loss=131.505112, gradient_norm=2357.172363, lr=0.0001
+Step 14900/24340: epoch=13, loss=150.591400, gradient_norm=1093.656494, lr=0.0001
+Step 14925/24340: epoch=13, loss=141.673218, gradient_norm=2298.814453, lr=0.0001
+Step 14950/24340: epoch=13, loss=192.440170, gradient_norm=2537.204346, lr=0.0001
+Step 14975/24340: epoch=13, loss=191.135101, gradient_norm=3527.879883, lr=0.0001
+Step 15000/24340: epoch=13, loss=147.229950, gradient_norm=3270.515625, lr=0.0001
+Production throughput through step 15000: 2.539 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-015000
+Step 15025/24340: epoch=13, loss=156.641907, gradient_norm=1668.417358, lr=0.0001
+Step 15050/24340: epoch=13, loss=134.272751, gradient_norm=1519.485229, lr=0.0001
+Step 15075/24340: epoch=13, loss=157.583008, gradient_norm=1066.388184, lr=0.0001
+Step 15100/24340: epoch=13, loss=158.658524, gradient_norm=1982.515381, lr=0.0001
+Step 15125/24340: epoch=13, loss=148.035355, gradient_norm=1121.204590, lr=0.0001
+Step 15150/24340: epoch=13, loss=147.311264, gradient_norm=2652.547852, lr=0.0001
+Step 15175/24340: epoch=13, loss=172.534744, gradient_norm=1354.422119, lr=0.0001
+Step 15200/24340: epoch=13, loss=185.425659, gradient_norm=8065.122559, lr=0.0001
+Step 15225/24340: epoch=13, loss=181.359192, gradient_norm=1259.736328, lr=0.0001
+Step 15250/24340: epoch=13, loss=159.927307, gradient_norm=3240.853027, lr=0.0001
+Production throughput through step 15250: 2.555 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-015250
+Step 15275/24340: epoch=13, loss=167.012573, gradient_norm=4196.945312, lr=0.0001
+Step 15300/24340: epoch=13, loss=156.941864, gradient_norm=4028.435303, lr=0.0001
+Step 15325/24340: epoch=13, loss=157.350159, gradient_norm=3194.148193, lr=0.0001
+Step 15350/24340: epoch=13, loss=159.938660, gradient_norm=1397.087158, lr=0.0001
+Step 15375/24340: epoch=13, loss=145.101593, gradient_norm=1974.354736, lr=0.0001
+Step 15400/24340: epoch=13, loss=162.717957, gradient_norm=7551.986328, lr=0.0001
+Step 15425/24340: epoch=13, loss=119.485550, gradient_norm=1618.799316, lr=0.0001
+Step 15450/24340: epoch=13, loss=151.994522, gradient_norm=4434.339844, lr=0.0001
+Step 15475/24340: epoch=13, loss=154.798309, gradient_norm=2153.183350, lr=0.0001
+Step 15500/24340: epoch=13, loss=150.555267, gradient_norm=1559.502930, lr=0.0001
+Production throughput through step 15500: 2.545 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-015500
+Step 15525/24340: epoch=13, loss=159.213470, gradient_norm=2080.582520, lr=0.0001
+Step 15550/24340: epoch=13, loss=192.347229, gradient_norm=2403.351807, lr=0.0001
+Step 15575/24340: epoch=13, loss=155.568115, gradient_norm=2813.876221, lr=0.0001
+Step 15600/24340: epoch=13, loss=148.488434, gradient_norm=1501.541992, lr=0.0001
+Step 15625/24340: epoch=13, loss=138.152603, gradient_norm=3838.661133, lr=0.0001
+Step 15650/24340: epoch=13, loss=179.182373, gradient_norm=1336.914551, lr=0.0001
+Step 15675/24340: epoch=13, loss=167.489685, gradient_norm=1908.849609, lr=0.0001
+Step 15700/24340: epoch=13, loss=147.300201, gradient_norm=1577.711914, lr=0.0001
+Step 15725/24340: epoch=13, loss=149.634033, gradient_norm=1829.570068, lr=0.0001
+Step 15750/24340: epoch=13, loss=133.943069, gradient_norm=1424.412720, lr=0.0001
+Production throughput through step 15750: 2.549 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-015750
+Step 15775/24340: epoch=13, loss=137.292572, gradient_norm=1828.855957, lr=0.0001
+Step 15800/24340: epoch=13, loss=170.343796, gradient_norm=4276.342285, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-015821
+Step 15825/24340: epoch=14, loss=131.070419, gradient_norm=2374.635742, lr=0.0001
+Step 15850/24340: epoch=14, loss=143.086655, gradient_norm=1635.226562, lr=0.0001
+Step 15875/24340: epoch=14, loss=176.213989, gradient_norm=3923.070312, lr=0.0001
+Step 15900/24340: epoch=14, loss=181.363068, gradient_norm=2961.854980, lr=0.0001
+Step 15925/24340: epoch=14, loss=145.681030, gradient_norm=3049.339111, lr=0.0001
+Step 15950/24340: epoch=14, loss=117.866058, gradient_norm=1491.876221, lr=0.0001
+Step 15975/24340: epoch=14, loss=159.147552, gradient_norm=3144.548096, lr=0.0001
+Step 16000/24340: epoch=14, loss=128.474838, gradient_norm=4382.146973, lr=0.0001
+Production throughput through step 16000: 2.569 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-016000
+Step 16025/24340: epoch=14, loss=168.739410, gradient_norm=2722.010742, lr=0.0001
+Step 16050/24340: epoch=14, loss=144.831085, gradient_norm=1486.506836, lr=0.0001
+Step 16075/24340: epoch=14, loss=148.772995, gradient_norm=1426.179077, lr=0.0001
+Step 16100/24340: epoch=14, loss=145.497482, gradient_norm=1319.843018, lr=0.0001
+Step 16125/24340: epoch=14, loss=168.561066, gradient_norm=959.254761, lr=0.0001
+Step 16150/24340: epoch=14, loss=155.842300, gradient_norm=1933.291138, lr=0.0001
+Step 16175/24340: epoch=14, loss=185.043549, gradient_norm=1914.625732, lr=0.0001
+Step 16200/24340: epoch=14, loss=157.151260, gradient_norm=1459.592529, lr=0.0001
+Step 16225/24340: epoch=14, loss=157.089233, gradient_norm=2419.530273, lr=0.0001
+Step 16250/24340: epoch=14, loss=155.762711, gradient_norm=3549.651855, lr=0.0001
+Production throughput through step 16250: 2.543 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-016250
+Step 16275/24340: epoch=14, loss=126.971237, gradient_norm=855.973511, lr=0.0001
+Step 16300/24340: epoch=14, loss=138.088318, gradient_norm=5157.252930, lr=0.0001
+Step 16325/24340: epoch=14, loss=171.551895, gradient_norm=3549.313965, lr=0.0001
+Step 16350/24340: epoch=14, loss=165.389679, gradient_norm=1516.427246, lr=0.0001
+Step 16375/24340: epoch=14, loss=152.621979, gradient_norm=2759.999023, lr=0.0001
+Step 16400/24340: epoch=14, loss=165.257156, gradient_norm=2781.554443, lr=0.0001
+Step 16425/24340: epoch=14, loss=121.347275, gradient_norm=1243.314697, lr=0.0001
+Step 16450/24340: epoch=14, loss=135.916412, gradient_norm=1619.489746, lr=0.0001
+Step 16475/24340: epoch=14, loss=162.605560, gradient_norm=2709.946045, lr=0.0001
+Step 16500/24340: epoch=14, loss=145.491272, gradient_norm=878.549927, lr=0.0001
+Production throughput through step 16500: 2.540 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-016500
+Step 16525/24340: epoch=14, loss=153.334885, gradient_norm=1458.354980, lr=0.0001
+Step 16550/24340: epoch=14, loss=185.033966, gradient_norm=14625.033203, lr=0.0001
+Step 16575/24340: epoch=14, loss=137.811905, gradient_norm=2164.888184, lr=0.0001
+Step 16600/24340: epoch=14, loss=166.036621, gradient_norm=2300.523193, lr=0.0001
+Step 16625/24340: epoch=14, loss=169.826874, gradient_norm=1685.891479, lr=0.0001
+Step 16650/24340: epoch=14, loss=163.435623, gradient_norm=1177.668823, lr=0.0001
+Step 16675/24340: epoch=14, loss=137.770218, gradient_norm=2186.487793, lr=0.0001
+Step 16700/24340: epoch=14, loss=152.965622, gradient_norm=945.148682, lr=0.0001
+Step 16725/24340: epoch=14, loss=163.015991, gradient_norm=3471.782471, lr=0.0001
+Step 16750/24340: epoch=14, loss=139.642075, gradient_norm=2046.943237, lr=0.0001
+Production throughput through step 16750: 2.564 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-016750
+Step 16775/24340: epoch=14, loss=130.188828, gradient_norm=1247.106079, lr=0.0001
+Step 16800/24340: epoch=14, loss=126.110970, gradient_norm=1060.291382, lr=0.0001
+Step 16825/24340: epoch=14, loss=167.841385, gradient_norm=1650.330078, lr=0.0001
+Step 16850/24340: epoch=14, loss=139.153809, gradient_norm=1973.232666, lr=0.0001
+Step 16875/24340: epoch=14, loss=154.678680, gradient_norm=3152.044678, lr=0.0001
+Step 16900/24340: epoch=14, loss=172.428833, gradient_norm=4107.038574, lr=0.0001
+Step 16925/24340: epoch=14, loss=132.108383, gradient_norm=935.132690, lr=0.0001
+Step 16950/24340: epoch=14, loss=139.972580, gradient_norm=2241.815186, lr=0.0001
+Step 16975/24340: epoch=14, loss=173.635193, gradient_norm=3104.592285, lr=0.0001
+Step 17000/24340: epoch=14, loss=138.419159, gradient_norm=1464.330078, lr=0.0001
+Production throughput through step 17000: 2.555 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-017000
+Step 17025/24340: epoch=14, loss=150.191116, gradient_norm=2950.621582, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-017038
+Step 17050/24340: epoch=15, loss=150.247665, gradient_norm=1436.595337, lr=0.0001
+Step 17075/24340: epoch=15, loss=158.211868, gradient_norm=2305.748047, lr=0.0001
+Step 17100/24340: epoch=15, loss=145.933975, gradient_norm=2389.989746, lr=0.0001
+Step 17125/24340: epoch=15, loss=138.232559, gradient_norm=1115.353638, lr=0.0001
+Step 17150/24340: epoch=15, loss=167.948074, gradient_norm=3602.450928, lr=0.0001
+Step 17175/24340: epoch=15, loss=125.038284, gradient_norm=1975.298340, lr=0.0001
+Step 17200/24340: epoch=15, loss=161.701920, gradient_norm=1712.891357, lr=0.0001
+Step 17225/24340: epoch=15, loss=153.784683, gradient_norm=3006.346924, lr=0.0001
+Step 17250/24340: epoch=15, loss=142.029175, gradient_norm=1503.844604, lr=0.0001
+Production throughput through step 17250: 2.568 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-017250
+Step 17275/24340: epoch=15, loss=108.481369, gradient_norm=2108.477539, lr=0.0001
+Step 17300/24340: epoch=15, loss=147.986893, gradient_norm=2247.280029, lr=0.0001
+Step 17325/24340: epoch=15, loss=129.778625, gradient_norm=1063.092407, lr=0.0001
+Step 17350/24340: epoch=15, loss=112.512146, gradient_norm=1060.673340, lr=0.0001
+Step 17375/24340: epoch=15, loss=140.424484, gradient_norm=1750.155762, lr=0.0001
+Step 17400/24340: epoch=15, loss=152.801376, gradient_norm=1288.384155, lr=0.0001
+Step 17425/24340: epoch=15, loss=169.755508, gradient_norm=1904.811768, lr=0.0001
+Step 17450/24340: epoch=15, loss=131.811371, gradient_norm=4422.419922, lr=0.0001
+Step 17475/24340: epoch=15, loss=139.523468, gradient_norm=2540.911133, lr=0.0001
+Step 17500/24340: epoch=15, loss=133.913101, gradient_norm=948.941895, lr=0.0001
+Production throughput through step 17500: 2.558 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-017500
+Step 17525/24340: epoch=15, loss=151.206085, gradient_norm=1479.919556, lr=0.0001
+Step 17550/24340: epoch=15, loss=113.482559, gradient_norm=2358.853760, lr=0.0001
+Step 17575/24340: epoch=15, loss=142.112595, gradient_norm=1855.601074, lr=0.0001
+Step 17600/24340: epoch=15, loss=144.913635, gradient_norm=2937.029297, lr=0.0001
+Step 17625/24340: epoch=15, loss=115.317657, gradient_norm=2171.750244, lr=0.0001
+Step 17650/24340: epoch=15, loss=130.640289, gradient_norm=1754.537109, lr=0.0001
+Step 17675/24340: epoch=15, loss=191.663361, gradient_norm=2406.639893, lr=0.0001
+Step 17700/24340: epoch=15, loss=135.960754, gradient_norm=1428.699097, lr=0.0001
+Step 17725/24340: epoch=15, loss=121.512161, gradient_norm=2613.181396, lr=0.0001
+Step 17750/24340: epoch=15, loss=155.104401, gradient_norm=3159.851807, lr=0.0001
+Production throughput through step 17750: 2.552 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-017750
+Step 17775/24340: epoch=15, loss=148.054657, gradient_norm=14115.490234, lr=0.0001
+Step 17800/24340: epoch=15, loss=137.564590, gradient_norm=2746.082764, lr=0.0001
+Step 17825/24340: epoch=15, loss=134.745117, gradient_norm=2052.754150, lr=0.0001
+Step 17850/24340: epoch=15, loss=131.830627, gradient_norm=1446.487549, lr=0.0001
+Step 17875/24340: epoch=15, loss=139.076477, gradient_norm=2572.629395, lr=0.0001
+Step 17900/24340: epoch=15, loss=135.041748, gradient_norm=2178.576416, lr=0.0001
+Step 17925/24340: epoch=15, loss=117.857735, gradient_norm=2816.023438, lr=0.0001
+Step 17950/24340: epoch=15, loss=101.386147, gradient_norm=703.619873, lr=0.0001
+Step 17975/24340: epoch=15, loss=151.197205, gradient_norm=1737.043091, lr=0.0001
+Step 18000/24340: epoch=15, loss=136.283966, gradient_norm=1352.248169, lr=0.0001
+Production throughput through step 18000: 2.551 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-018000
+Step 18025/24340: epoch=15, loss=146.259094, gradient_norm=984.439331, lr=0.0001
+Step 18050/24340: epoch=15, loss=123.212654, gradient_norm=2309.635986, lr=0.0001
+Step 18075/24340: epoch=15, loss=141.363770, gradient_norm=1617.057007, lr=0.0001
+Step 18100/24340: epoch=15, loss=133.973557, gradient_norm=1533.683105, lr=0.0001
+Step 18125/24340: epoch=15, loss=149.005478, gradient_norm=2975.623779, lr=0.0001
+Step 18150/24340: epoch=15, loss=152.770004, gradient_norm=1213.739990, lr=0.0001
+Step 18175/24340: epoch=15, loss=158.006714, gradient_norm=2679.121338, lr=0.0001
+Step 18200/24340: epoch=15, loss=150.111801, gradient_norm=2910.348633, lr=0.0001
+Step 18225/24340: epoch=15, loss=113.313263, gradient_norm=1203.996582, lr=0.0001
+Step 18250/24340: epoch=15, loss=154.323669, gradient_norm=2553.186523, lr=0.0001
+Production throughput through step 18250: 2.537 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-018250
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-018255
+Step 18275/24340: epoch=16, loss=124.843086, gradient_norm=942.448120, lr=0.0001
+Step 18300/24340: epoch=16, loss=114.793457, gradient_norm=2140.804688, lr=0.0001
+Step 18325/24340: epoch=16, loss=134.945175, gradient_norm=2968.792725, lr=0.0001
+Step 18350/24340: epoch=16, loss=179.518829, gradient_norm=2945.518799, lr=0.0001
+Step 18375/24340: epoch=16, loss=132.051636, gradient_norm=1658.289307, lr=0.0001
+Step 18400/24340: epoch=16, loss=111.600281, gradient_norm=1142.003174, lr=0.0001
+Step 18425/24340: epoch=16, loss=130.573914, gradient_norm=2395.211670, lr=0.0001
+Step 18450/24340: epoch=16, loss=161.509216, gradient_norm=1047.992676, lr=0.0001
+Step 18475/24340: epoch=16, loss=114.690613, gradient_norm=2516.717773, lr=0.0001
+Step 18500/24340: epoch=16, loss=111.284409, gradient_norm=1997.525757, lr=0.0001
+Production throughput through step 18500: 2.561 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-018500
+Step 18525/24340: epoch=16, loss=104.489761, gradient_norm=2532.915771, lr=0.0001
+Step 18550/24340: epoch=16, loss=139.685242, gradient_norm=2048.172363, lr=0.0001
+Step 18575/24340: epoch=16, loss=145.168228, gradient_norm=1944.171265, lr=0.0001
+Step 18600/24340: epoch=16, loss=136.608490, gradient_norm=1708.043579, lr=0.0001
+Step 18625/24340: epoch=16, loss=109.897133, gradient_norm=2590.884521, lr=0.0001
+Step 18650/24340: epoch=16, loss=126.091995, gradient_norm=2478.133545, lr=0.0001
+Step 18675/24340: epoch=16, loss=112.131393, gradient_norm=1758.208008, lr=0.0001
+Step 18700/24340: epoch=16, loss=125.808975, gradient_norm=1465.215210, lr=0.0001
+Step 18725/24340: epoch=16, loss=167.286301, gradient_norm=1358.374512, lr=0.0001
+Step 18750/24340: epoch=16, loss=123.210464, gradient_norm=3587.303467, lr=0.0001
+Production throughput through step 18750: 2.566 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-018750
+Step 18775/24340: epoch=16, loss=138.004959, gradient_norm=1697.121582, lr=0.0001
+Step 18800/24340: epoch=16, loss=143.245575, gradient_norm=1723.460815, lr=0.0001
+Step 18825/24340: epoch=16, loss=133.905045, gradient_norm=3485.943359, lr=0.0001
+Step 18850/24340: epoch=16, loss=126.375267, gradient_norm=1644.182739, lr=0.0001
+Step 18875/24340: epoch=16, loss=439.357391, gradient_norm=4448.258301, lr=0.0001
+Step 18900/24340: epoch=16, loss=139.433380, gradient_norm=2714.533936, lr=0.0001
+Step 18925/24340: epoch=16, loss=137.832001, gradient_norm=1271.758911, lr=0.0001
+Step 18950/24340: epoch=16, loss=166.122192, gradient_norm=2195.116455, lr=0.0001
+Step 18975/24340: epoch=16, loss=112.007065, gradient_norm=1272.959351, lr=0.0001
+Step 19000/24340: epoch=16, loss=106.936089, gradient_norm=1531.210327, lr=0.0001
+Production throughput through step 19000: 2.546 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-019000
+Step 19025/24340: epoch=16, loss=175.410706, gradient_norm=22662.714844, lr=0.0001
+Step 19050/24340: epoch=16, loss=117.415558, gradient_norm=1728.353882, lr=0.0001
+Step 19075/24340: epoch=16, loss=135.564117, gradient_norm=1457.038574, lr=0.0001
+Step 19100/24340: epoch=16, loss=139.668793, gradient_norm=1074.427734, lr=0.0001
+Step 19125/24340: epoch=16, loss=153.872864, gradient_norm=858.994995, lr=0.0001
+Step 19150/24340: epoch=16, loss=124.841339, gradient_norm=1423.728882, lr=0.0001
+Step 19175/24340: epoch=16, loss=123.479248, gradient_norm=1917.744385, lr=0.0001
+Step 19200/24340: epoch=16, loss=109.494164, gradient_norm=1585.194336, lr=0.0001
+Step 19225/24340: epoch=16, loss=144.705139, gradient_norm=1519.990601, lr=0.0001
+Step 19250/24340: epoch=16, loss=152.583664, gradient_norm=1617.360474, lr=0.0001
+Production throughput through step 19250: 2.563 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-019250
+Step 19275/24340: epoch=16, loss=127.438889, gradient_norm=1038.039551, lr=0.0001
+Step 19300/24340: epoch=16, loss=119.085205, gradient_norm=1708.495361, lr=0.0001
+Step 19325/24340: epoch=16, loss=179.599030, gradient_norm=3599.957031, lr=0.0001
+Step 19350/24340: epoch=16, loss=147.022919, gradient_norm=2952.805176, lr=0.0001
+Step 19375/24340: epoch=16, loss=209.454193, gradient_norm=2933.926270, lr=0.0001
+Step 19400/24340: epoch=16, loss=133.108749, gradient_norm=1181.596436, lr=0.0001
+Step 19425/24340: epoch=16, loss=124.845795, gradient_norm=3144.673340, lr=0.0001
+Step 19450/24340: epoch=16, loss=149.250107, gradient_norm=2562.928223, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-019472
+Step 19475/24340: epoch=17, loss=95.556656, gradient_norm=1064.119141, lr=0.0001
+Step 19500/24340: epoch=17, loss=123.318062, gradient_norm=2055.868164, lr=0.0001
+Production throughput through step 19500: 2.552 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-019500
+Step 19525/24340: epoch=17, loss=105.234459, gradient_norm=1117.249390, lr=0.0001
+Step 19550/24340: epoch=17, loss=127.634872, gradient_norm=2066.018799, lr=0.0001
+Step 19575/24340: epoch=17, loss=169.247482, gradient_norm=3966.887451, lr=0.0001
+Step 19600/24340: epoch=17, loss=135.249619, gradient_norm=1757.852783, lr=0.0001
+Step 19625/24340: epoch=17, loss=126.365395, gradient_norm=1384.120605, lr=0.0001
+Step 19650/24340: epoch=17, loss=117.981209, gradient_norm=1872.520996, lr=0.0001
+Step 19675/24340: epoch=17, loss=138.037689, gradient_norm=1942.383301, lr=0.0001
+Step 19700/24340: epoch=17, loss=133.103088, gradient_norm=1754.559692, lr=0.0001
+Step 19725/24340: epoch=17, loss=154.812347, gradient_norm=2601.416992, lr=0.0001
+Step 19750/24340: epoch=17, loss=152.679016, gradient_norm=2917.766113, lr=0.0001
+Production throughput through step 19750: 2.557 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-019750
+Step 19775/24340: epoch=17, loss=177.578659, gradient_norm=4557.660156, lr=0.0001
+Step 19800/24340: epoch=17, loss=115.648193, gradient_norm=2933.180420, lr=0.0001
+Step 19825/24340: epoch=17, loss=107.676270, gradient_norm=1437.713623, lr=0.0001
+Step 19850/24340: epoch=17, loss=109.367683, gradient_norm=1671.074341, lr=0.0001
+Step 19875/24340: epoch=17, loss=175.498657, gradient_norm=2504.447754, lr=0.0001
+Step 19900/24340: epoch=17, loss=147.496582, gradient_norm=2770.950439, lr=0.0001
+Step 19925/24340: epoch=17, loss=131.134659, gradient_norm=1767.681519, lr=0.0001
+Step 19950/24340: epoch=17, loss=120.043648, gradient_norm=1175.275391, lr=0.0001
+Step 19975/24340: epoch=17, loss=130.837982, gradient_norm=1714.299805, lr=0.0001
+Step 20000/24340: epoch=17, loss=139.025757, gradient_norm=1780.388184, lr=0.0001
+Production throughput through step 20000: 2.546 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-020000
+Step 20025/24340: epoch=17, loss=158.380402, gradient_norm=2290.881348, lr=0.0001
+Step 20050/24340: epoch=17, loss=127.613777, gradient_norm=2442.047852, lr=0.0001
+Step 20075/24340: epoch=17, loss=137.098923, gradient_norm=1778.833618, lr=0.0001
+Step 20100/24340: epoch=17, loss=122.231186, gradient_norm=2340.959229, lr=0.0001
+Step 20125/24340: epoch=17, loss=137.194153, gradient_norm=2227.438232, lr=0.0001
+Step 20150/24340: epoch=17, loss=146.262573, gradient_norm=4216.703613, lr=0.0001
+Step 20175/24340: epoch=17, loss=106.370346, gradient_norm=1051.296021, lr=0.0001
+Step 20200/24340: epoch=17, loss=116.398338, gradient_norm=1389.934692, lr=0.0001
+Step 20225/24340: epoch=17, loss=123.756989, gradient_norm=1370.131958, lr=0.0001
+Step 20250/24340: epoch=17, loss=134.128510, gradient_norm=3170.720703, lr=0.0001
+Production throughput through step 20250: 2.554 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-020250
+Step 20275/24340: epoch=17, loss=147.089706, gradient_norm=1939.956665, lr=0.0001
+Step 20300/24340: epoch=17, loss=124.666016, gradient_norm=1059.088135, lr=0.0001
+Step 20325/24340: epoch=17, loss=135.398468, gradient_norm=1033.422852, lr=0.0001
+Step 20350/24340: epoch=17, loss=144.582123, gradient_norm=2258.688965, lr=0.0001
+Step 20375/24340: epoch=17, loss=152.897034, gradient_norm=2090.845703, lr=0.0001
+Step 20400/24340: epoch=17, loss=340.898132, gradient_norm=1266.887939, lr=0.0001
+Step 20425/24340: epoch=17, loss=158.236908, gradient_norm=1545.352051, lr=0.0001
+Step 20450/24340: epoch=17, loss=130.264816, gradient_norm=3562.459717, lr=0.0001
+Step 20475/24340: epoch=17, loss=139.190308, gradient_norm=3722.380127, lr=0.0001
+Step 20500/24340: epoch=17, loss=119.421448, gradient_norm=1425.352173, lr=0.0001
+Production throughput through step 20500: 2.560 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-020500
+Step 20525/24340: epoch=17, loss=132.750748, gradient_norm=1821.612305, lr=0.0001
+Step 20550/24340: epoch=17, loss=121.068306, gradient_norm=3359.208008, lr=0.0001
+Step 20575/24340: epoch=17, loss=122.528770, gradient_norm=2143.852051, lr=0.0001
+Step 20600/24340: epoch=17, loss=131.389954, gradient_norm=1208.813599, lr=0.0001
+Step 20625/24340: epoch=17, loss=161.658432, gradient_norm=3166.642334, lr=0.0001
+Step 20650/24340: epoch=17, loss=152.454651, gradient_norm=5680.379395, lr=0.0001
+Step 20675/24340: epoch=17, loss=127.657806, gradient_norm=2291.807617, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-020689
+Step 20700/24340: epoch=18, loss=165.105881, gradient_norm=1705.348999, lr=0.0001
+Step 20725/24340: epoch=18, loss=138.217163, gradient_norm=1152.874023, lr=0.0001
+Step 20750/24340: epoch=18, loss=96.001266, gradient_norm=1847.762695, lr=0.0001
+Production throughput through step 20750: 2.576 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-020750
+Step 20775/24340: epoch=18, loss=143.127213, gradient_norm=1808.961670, lr=0.0001
+Step 20800/24340: epoch=18, loss=105.331436, gradient_norm=2027.802856, lr=0.0001
+Step 20825/24340: epoch=18, loss=113.436050, gradient_norm=1937.504395, lr=0.0001
+Step 20850/24340: epoch=18, loss=126.314499, gradient_norm=3440.723633, lr=0.0001
+Step 20875/24340: epoch=18, loss=158.487015, gradient_norm=1270.763550, lr=0.0001
+Step 20900/24340: epoch=18, loss=162.913940, gradient_norm=4075.391846, lr=0.0001
+Step 20925/24340: epoch=18, loss=124.872673, gradient_norm=951.649841, lr=0.0001
+Step 20950/24340: epoch=18, loss=151.262054, gradient_norm=2727.473389, lr=0.0001
+Step 20975/24340: epoch=18, loss=115.370544, gradient_norm=2984.065430, lr=0.0001
+Step 21000/24340: epoch=18, loss=116.169495, gradient_norm=1722.611328, lr=0.0001
+Production throughput through step 21000: 2.562 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-021000
+Step 21025/24340: epoch=18, loss=143.460449, gradient_norm=2728.236328, lr=0.0001
+Step 21050/24340: epoch=18, loss=101.684166, gradient_norm=1373.332764, lr=0.0001
+Step 21075/24340: epoch=18, loss=148.354858, gradient_norm=3504.727539, lr=0.0001
+Step 21100/24340: epoch=18, loss=104.311836, gradient_norm=1322.503296, lr=0.0001
+Step 21125/24340: epoch=18, loss=110.291626, gradient_norm=1538.965088, lr=0.0001
+Step 21150/24340: epoch=18, loss=151.445419, gradient_norm=2262.302734, lr=0.0001
+Step 21175/24340: epoch=18, loss=135.070099, gradient_norm=2914.516357, lr=0.0001
+Step 21200/24340: epoch=18, loss=124.052887, gradient_norm=2115.743164, lr=0.0001
+Step 21225/24340: epoch=18, loss=145.717941, gradient_norm=2380.462891, lr=0.0001
+Step 21250/24340: epoch=18, loss=133.490387, gradient_norm=2145.294189, lr=0.0001
+Production throughput through step 21250: 2.555 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-021250
+Step 21275/24340: epoch=18, loss=131.664978, gradient_norm=2798.734619, lr=0.0001
+Step 21300/24340: epoch=18, loss=130.249756, gradient_norm=2087.719482, lr=0.0001
+Step 21325/24340: epoch=18, loss=138.757568, gradient_norm=1719.062500, lr=0.0001
+Step 21350/24340: epoch=18, loss=118.285164, gradient_norm=1827.699463, lr=0.0001
+Step 21375/24340: epoch=18, loss=123.515526, gradient_norm=1504.927734, lr=0.0001
+Step 21400/24340: epoch=18, loss=138.855042, gradient_norm=3268.298096, lr=0.0001
+Step 21425/24340: epoch=18, loss=143.762085, gradient_norm=3084.473145, lr=0.0001
+Step 21450/24340: epoch=18, loss=108.011154, gradient_norm=1312.771729, lr=0.0001
+Step 21475/24340: epoch=18, loss=142.692993, gradient_norm=2389.703369, lr=0.0001
+Step 21500/24340: epoch=18, loss=122.087982, gradient_norm=1798.353394, lr=0.0001
+Production throughput through step 21500: 2.555 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-021500
+Step 21525/24340: epoch=18, loss=119.082741, gradient_norm=3196.883789, lr=0.0001
+Step 21550/24340: epoch=18, loss=174.475830, gradient_norm=2767.853516, lr=0.0001
+Step 21575/24340: epoch=18, loss=160.984192, gradient_norm=1514.687988, lr=0.0001
+Step 21600/24340: epoch=18, loss=135.339676, gradient_norm=1125.621826, lr=0.0001
+Step 21625/24340: epoch=18, loss=129.632828, gradient_norm=2370.712402, lr=0.0001
+Step 21650/24340: epoch=18, loss=92.348816, gradient_norm=2112.727051, lr=0.0001
+Step 21675/24340: epoch=18, loss=124.420044, gradient_norm=2835.930176, lr=0.0001
+Step 21700/24340: epoch=18, loss=86.647675, gradient_norm=1864.425659, lr=0.0001
+Step 21725/24340: epoch=18, loss=132.008667, gradient_norm=2760.580811, lr=0.0001
+Step 21750/24340: epoch=18, loss=144.225647, gradient_norm=2976.758301, lr=0.0001
+Production throughput through step 21750: 2.552 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-021750
+Step 21775/24340: epoch=18, loss=165.463013, gradient_norm=2365.006104, lr=0.0001
+Step 21800/24340: epoch=18, loss=132.332230, gradient_norm=3123.162842, lr=0.0001
+Step 21825/24340: epoch=18, loss=192.965927, gradient_norm=1511.904541, lr=0.0001
+Step 21850/24340: epoch=18, loss=150.949097, gradient_norm=2953.060059, lr=0.0001
+Step 21875/24340: epoch=18, loss=162.695160, gradient_norm=3156.115234, lr=0.0001
+Step 21900/24340: epoch=18, loss=127.307976, gradient_norm=1314.119629, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-021906
+Step 21925/24340: epoch=19, loss=116.808952, gradient_norm=2169.879150, lr=0.0001
+Step 21950/24340: epoch=19, loss=108.616943, gradient_norm=3704.308594, lr=0.0001
+Step 21975/24340: epoch=19, loss=139.660431, gradient_norm=2195.309082, lr=0.0001
+Step 22000/24340: epoch=19, loss=126.260452, gradient_norm=4584.012207, lr=0.0001
+Production throughput through step 22000: 2.579 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-022000
+Step 22025/24340: epoch=19, loss=148.793152, gradient_norm=4970.378418, lr=0.0001
+Step 22050/24340: epoch=19, loss=120.697212, gradient_norm=2350.480469, lr=0.0001
+Step 22075/24340: epoch=19, loss=133.715302, gradient_norm=4060.158691, lr=0.0001
+Step 22100/24340: epoch=19, loss=130.841782, gradient_norm=2733.241211, lr=0.0001
+Step 22125/24340: epoch=19, loss=114.314392, gradient_norm=940.356995, lr=0.0001
+Step 22150/24340: epoch=19, loss=125.530197, gradient_norm=3133.815186, lr=0.0001
+Step 22175/24340: epoch=19, loss=145.133026, gradient_norm=1181.916382, lr=0.0001
+Step 22200/24340: epoch=19, loss=119.814354, gradient_norm=2004.890015, lr=0.0001
+Step 22225/24340: epoch=19, loss=173.953125, gradient_norm=1273.690063, lr=0.0001
+Step 22250/24340: epoch=19, loss=147.401428, gradient_norm=1640.087402, lr=0.0001
+Production throughput through step 22250: 2.562 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-022250
+Step 22275/24340: epoch=19, loss=129.964722, gradient_norm=2351.927246, lr=0.0001
+Step 22300/24340: epoch=19, loss=121.594376, gradient_norm=1744.460693, lr=0.0001
+Step 22325/24340: epoch=19, loss=112.650589, gradient_norm=2492.374756, lr=0.0001
+Step 22350/24340: epoch=19, loss=124.577698, gradient_norm=2309.595703, lr=0.0001
+Step 22375/24340: epoch=19, loss=104.847443, gradient_norm=1791.321411, lr=0.0001
+Step 22400/24340: epoch=19, loss=130.293945, gradient_norm=1568.036621, lr=0.0001
+Step 22425/24340: epoch=19, loss=197.703964, gradient_norm=3830.075195, lr=0.0001
+Step 22450/24340: epoch=19, loss=141.174072, gradient_norm=1617.409302, lr=0.0001
+Step 22475/24340: epoch=19, loss=110.804733, gradient_norm=1446.012329, lr=0.0001
+Step 22500/24340: epoch=19, loss=142.257126, gradient_norm=2533.605713, lr=0.0001
+Production throughput through step 22500: 2.553 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-022500
+Step 22525/24340: epoch=19, loss=118.764885, gradient_norm=1408.868164, lr=0.0001
+Step 22550/24340: epoch=19, loss=127.356621, gradient_norm=2353.775879, lr=0.0001
+Step 22575/24340: epoch=19, loss=110.383453, gradient_norm=1884.196411, lr=0.0001
+Step 22600/24340: epoch=19, loss=113.619888, gradient_norm=4785.605469, lr=0.0001
+Step 22625/24340: epoch=19, loss=140.270233, gradient_norm=3355.428955, lr=0.0001
+Step 22650/24340: epoch=19, loss=128.418015, gradient_norm=1908.821045, lr=0.0001
+Step 22675/24340: epoch=19, loss=154.342667, gradient_norm=1814.188477, lr=0.0001
+Step 22700/24340: epoch=19, loss=129.053146, gradient_norm=2255.845703, lr=0.0001
+Step 22725/24340: epoch=19, loss=91.586533, gradient_norm=1193.062134, lr=0.0001
+Step 22750/24340: epoch=19, loss=119.622505, gradient_norm=3213.245117, lr=0.0001
+Production throughput through step 22750: 2.558 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-022750
+Step 22775/24340: epoch=19, loss=113.462585, gradient_norm=1876.126587, lr=0.0001
+Step 22800/24340: epoch=19, loss=105.538277, gradient_norm=1967.950317, lr=0.0001
+Step 22825/24340: epoch=19, loss=128.940033, gradient_norm=2458.941650, lr=0.0001
+Step 22850/24340: epoch=19, loss=133.992249, gradient_norm=1837.143921, lr=0.0001
+Step 22875/24340: epoch=19, loss=156.038803, gradient_norm=988.123047, lr=0.0001
+Step 22900/24340: epoch=19, loss=145.826096, gradient_norm=2031.021606, lr=0.0001
+Step 22925/24340: epoch=19, loss=129.407333, gradient_norm=2848.390869, lr=0.0001
+Step 22950/24340: epoch=19, loss=125.622116, gradient_norm=3789.832031, lr=0.0001
+Step 22975/24340: epoch=19, loss=128.398834, gradient_norm=1637.459595, lr=0.0001
+Step 23000/24340: epoch=19, loss=128.547943, gradient_norm=3694.104492, lr=0.0001
+Production throughput through step 23000: 2.542 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-023000
+Step 23025/24340: epoch=19, loss=123.008842, gradient_norm=1857.485474, lr=0.0001
+Step 23050/24340: epoch=19, loss=148.951996, gradient_norm=4156.238770, lr=0.0001
+Step 23075/24340: epoch=19, loss=129.125488, gradient_norm=2022.020508, lr=0.0001
+Step 23100/24340: epoch=19, loss=127.142776, gradient_norm=3910.172852, lr=0.0001
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-023123
+Step 23125/24340: epoch=20, loss=100.161606, gradient_norm=2123.887695, lr=0.0001
+Step 23150/24340: epoch=20, loss=81.227699, gradient_norm=797.466064, lr=0.0001
+Step 23175/24340: epoch=20, loss=124.581406, gradient_norm=3705.564209, lr=0.0001
+Step 23200/24340: epoch=20, loss=136.516800, gradient_norm=3561.264648, lr=0.0001
+Step 23225/24340: epoch=20, loss=97.667969, gradient_norm=789.284729, lr=0.0001
+Step 23250/24340: epoch=20, loss=100.843414, gradient_norm=1452.047729, lr=0.0001
+Production throughput through step 23250: 2.573 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-023250
+Step 23275/24340: epoch=20, loss=166.074707, gradient_norm=2310.365723, lr=0.0001
+Step 23300/24340: epoch=20, loss=160.401566, gradient_norm=3409.291016, lr=0.0001
+Step 23325/24340: epoch=20, loss=131.748657, gradient_norm=3391.906982, lr=0.0001
+Step 23350/24340: epoch=20, loss=129.004913, gradient_norm=1424.210205, lr=0.0001
+Step 23375/24340: epoch=20, loss=138.829224, gradient_norm=1987.678589, lr=0.0001
+Step 23400/24340: epoch=20, loss=117.841095, gradient_norm=2645.869873, lr=0.0001
+Step 23425/24340: epoch=20, loss=113.367340, gradient_norm=1930.355957, lr=0.0001
+Step 23450/24340: epoch=20, loss=92.893570, gradient_norm=2972.614746, lr=0.0001
+Step 23475/24340: epoch=20, loss=110.407333, gradient_norm=1227.508179, lr=0.0001
+Step 23500/24340: epoch=20, loss=126.207947, gradient_norm=1292.666626, lr=0.0001
+Production throughput through step 23500: 2.543 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-023500
+Step 23525/24340: epoch=20, loss=288.557648, gradient_norm=52766.359375, lr=0.0001
+Step 23550/24340: epoch=20, loss=89.777420, gradient_norm=2364.156250, lr=0.0001
+Step 23575/24340: epoch=20, loss=122.632446, gradient_norm=2086.587891, lr=0.0001
+Step 23600/24340: epoch=20, loss=151.784119, gradient_norm=2566.123779, lr=0.0001
+Step 23625/24340: epoch=20, loss=120.927109, gradient_norm=2670.388916, lr=0.0001
+Step 23650/24340: epoch=20, loss=119.244553, gradient_norm=2528.902588, lr=0.0001
+Step 23675/24340: epoch=20, loss=118.862579, gradient_norm=2843.925049, lr=0.0001
+Step 23700/24340: epoch=20, loss=143.601440, gradient_norm=2447.998047, lr=0.0001
+Step 23725/24340: epoch=20, loss=103.500740, gradient_norm=1551.194458, lr=0.0001
+Step 23750/24340: epoch=20, loss=94.303627, gradient_norm=1007.109070, lr=0.0001
+Production throughput through step 23750: 2.551 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-023750
+Step 23775/24340: epoch=20, loss=99.660004, gradient_norm=2225.362793, lr=0.0001
+Step 23800/24340: epoch=20, loss=114.185143, gradient_norm=904.937744, lr=0.0001
+Step 23825/24340: epoch=20, loss=101.472504, gradient_norm=1986.448730, lr=0.0001
+Step 23850/24340: epoch=20, loss=126.456093, gradient_norm=2649.202148, lr=0.0001
+Step 23875/24340: epoch=20, loss=115.575958, gradient_norm=1170.910767, lr=0.0001
+Step 23900/24340: epoch=20, loss=143.187790, gradient_norm=2680.871338, lr=0.0001
+Step 23925/24340: epoch=20, loss=82.360329, gradient_norm=1287.230591, lr=0.0001
+Step 23950/24340: epoch=20, loss=119.217255, gradient_norm=2037.955688, lr=0.0001
+Step 23975/24340: epoch=20, loss=114.174004, gradient_norm=2131.118408, lr=0.0001
+Step 24000/24340: epoch=20, loss=94.264801, gradient_norm=1695.231812, lr=0.0001
+Production throughput through step 24000: 2.553 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-024000
+Step 24025/24340: epoch=20, loss=147.461319, gradient_norm=2515.111084, lr=0.0001
+Step 24050/24340: epoch=20, loss=106.646393, gradient_norm=2201.602783, lr=0.0001
+Step 24075/24340: epoch=20, loss=103.986824, gradient_norm=1451.827637, lr=0.0001
+Step 24100/24340: epoch=20, loss=116.454071, gradient_norm=1720.413208, lr=0.0001
+Step 24125/24340: epoch=20, loss=127.830536, gradient_norm=1225.207397, lr=0.0001
+Step 24150/24340: epoch=20, loss=127.447800, gradient_norm=3864.901367, lr=0.0001
+Step 24175/24340: epoch=20, loss=128.834152, gradient_norm=2601.576904, lr=0.0001
+Step 24200/24340: epoch=20, loss=126.791901, gradient_norm=4116.064941, lr=0.0001
+Step 24225/24340: epoch=20, loss=96.115631, gradient_norm=2164.226807, lr=0.0001
+Step 24250/24340: epoch=20, loss=105.197525, gradient_norm=1957.610107, lr=0.0001
+Production throughput through step 24250: 2.553 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-024250
+Step 24275/24340: epoch=20, loss=119.150696, gradient_norm=1647.424072, lr=0.0001
+Step 24300/24340: epoch=20, loss=122.632965, gradient_norm=2844.391602, lr=0.0001
+Step 24325/24340: epoch=20, loss=126.500221, gradient_norm=1972.758301, lr=0.0001
+Step 24340/24340: epoch=20, loss=143.799316, gradient_norm=3761.000488, lr=0.0001
+PASS: matching pipeline replica parameters are identical
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-024340
+PASS: pipeline training, completed_steps=24340, resumed_from=0, pipeline_replicas=8
