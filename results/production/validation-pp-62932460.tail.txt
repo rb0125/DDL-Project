@@ -1,0 +1,7 @@
+2026-12-09 14:10:24,567   INFO  *************** LOAD MODEL (epoch=20, iter=24340) for EVALUATION *****************
+2026-12-09 14:14:56,869   INFO  eval: epoch=20, batch_iter=1378/1379, batch_size=1, iter_cost=0.20s, time_cost: 04:32/00:00,
+2026-12-09 14:14:56,949   INFO  Total number of samples before merging from multiple GPUs: 2757
+2026-12-09 14:15:10,725   INFO  Total number of samples after merging from multiple GPUs (removing duplicate): 44097
+2026-12-09 14:15:10,728   INFO  Generate label finished(sec_per_example: 0.0065 second).
+2026-12-09 14:15:18,746   INFO  Predictions saved to $SCRATCH/mtr-epoch20-interactive.XciPMTqr/output/waymo/mtr_24e24d_full/epoch20_pp/eval/epoch_20/62932460/result.pkl for separate scoring
+Shared predictions: /global/cfs/cdirs/m4431/mtr_visualization/pp_epoch20_result.pkl

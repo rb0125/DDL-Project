@@ -1,0 +1,20 @@
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-024000
+Step 24025/24340: epoch=20, loss=147.461319, gradient_norm=2515.111084, lr=0.0001
+Step 24050/24340: epoch=20, loss=106.646393, gradient_norm=2201.602783, lr=0.0001
+Step 24075/24340: epoch=20, loss=103.986824, gradient_norm=1451.827637, lr=0.0001
+Step 24100/24340: epoch=20, loss=116.454071, gradient_norm=1720.413208, lr=0.0001
+Step 24125/24340: epoch=20, loss=127.830536, gradient_norm=1225.207397, lr=0.0001
+Step 24150/24340: epoch=20, loss=127.447800, gradient_norm=3864.901367, lr=0.0001
+Step 24175/24340: epoch=20, loss=128.834152, gradient_norm=2601.576904, lr=0.0001
+Step 24200/24340: epoch=20, loss=126.791901, gradient_norm=4116.064941, lr=0.0001
+Step 24225/24340: epoch=20, loss=96.115631, gradient_norm=2164.226807, lr=0.0001
+Step 24250/24340: epoch=20, loss=105.197525, gradient_norm=1957.610107, lr=0.0001
+Production throughput through step 24250: 2.553 seconds/step over the last 250 steps, including data and any interval checkpoints
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-024250
+Step 24275/24340: epoch=20, loss=119.150696, gradient_norm=1647.424072, lr=0.0001
+Step 24300/24340: epoch=20, loss=122.632965, gradient_norm=2844.391602, lr=0.0001
+Step 24325/24340: epoch=20, loss=126.500221, gradient_norm=1972.758301, lr=0.0001
+Step 24340/24340: epoch=20, loss=143.799316, gradient_norm=3761.000488, lr=0.0001
+PASS: matching pipeline replica parameters are identical
+Checkpoint saved: $SCRATCH/mtr_pp16_production_every5/checkpoints/step-024340
+PASS: pipeline training, completed_steps=24340, resumed_from=0, pipeline_replicas=8

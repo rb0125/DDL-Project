@@ -43,8 +43,14 @@ The jobs produced full-validation predictions for plotting and scoring. Aggregat
 
 ## Recover the run records
 
+The repository includes selected Perlmutter output from the original runs. These records are excerpts from the terminal transcripts, with personal Scratch paths shortened to `$SCRATCH`.
+
+- [Training log tail](../results/production/train-62821892.tail.txt)
+- [Slurm accounting fields](../results/production/slurm-62821892.tsv)
+- [Validation prediction export log](../results/production/validation-pp-62932460.tail.txt)
+
 ```bash
- sacct -X -j 62821892,62822749,62932460 --format=JobID,State,Elapsed,NNodes,ExitCode
+sacct -X -j 62821892,62822749,62932460 --format=JobID,State,Elapsed,NNodes,ExitCode
 ```
 
 The original PP run is in `$SCRATCH/mtr_pp16_production_every5`. The TP run is under `output/waymo/mtr_24e24d_full/tp24_20pct_e20` in the original TP checkout, with the production Slurm log and benchmark JSON in `$SCRATCH/mtr_tp_results`. The inference logs are in `$SCRATCH/mtr_epoch20_inference`. Here `$SCRATCH` refers to the original submitter's workspace.
