@@ -7,7 +7,7 @@ Start with [copy-paste commands](COMMANDS.md) to render a demo or plug in a team
 | [export_scenario.py](export_scenario.py) | Exports the shared Waymo scene, target, and whichever model predictions are available. |
 | [animate_predictions.py](animate_predictions.py) | Renders the top-ranked forecasts, with an optional synchronized error graph. |
 | [animate_modes.py](animate_modes.py) | Renders ranked candidates for one model or compares all three side by side. |
-| [animate_training.py](animate_training.py) | Animates how DDP, DP + PP, and DP + TP organize one training step. |
+| [animate_training.py](animate_training.py) | Animates how DDP, PP + DDP, and TP + DDP organize one training step. |
 | [animate_systems.py](animate_systems.py) | Renders the conceptual GPU timeline and the measured throughput comparison. |
 | [benchmark_standard_mtr.json](benchmark_standard_mtr.json) | Contains the documented matched DDP/PP benchmark used by the throughput clip. |
 | [demo_scene.json](demo_scene.json) and [make_intersection_demo.py](make_intersection_demo.py) | Provide synthetic inputs for previewing the forecast clips. |
@@ -15,7 +15,7 @@ Start with [copy-paste commands](COMMANDS.md) to render a demo or plug in a team
 
 ## Timeline and colors
 
-The animation shows one second of observed motion and eight seconds of forecast. It uses a fixed top-down camera in Waymo scene meters. Ground truth is green, DDP is blue, DP + PP is orange, and DP + TP is purple. Every run uses its highest-scoring retained mode. Each trace starts at the observed endpoint, and its first source forecast sample is at +0.1 s.
+The animation shows one second of observed motion and eight seconds of forecast. It uses a fixed top-down camera in Waymo scene meters. Ground truth is green, DDP is blue, PP + DDP is orange, and TP + DDP is purple. Every run uses its highest-scoring retained mode. Each trace starts at the observed endpoint, and its first source forecast sample is at +0.1 s.
 
 ## Render on a laptop
 

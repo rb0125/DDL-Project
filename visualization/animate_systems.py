@@ -111,8 +111,8 @@ def schedule():
                event(7.5, 8.3, "Communication", "DP")]
     return [
         ("DDP · 8 full-model replicas", [("GPU 0 · one replica", ddp)]),
-        ("DP + PP · 4 pipeline replicas", [("GPU 0 · encoder", encoder), ("GPU 1 · decoder", decoder)]),
-        ("DP + TP · 4 two-way replicas", [("GPU 0 · shard 0", tp), ("GPU 1 · shard 1", tp)]),
+        ("PP + DDP · 4 pipeline replicas", [("GPU 0 · encoder", encoder), ("GPU 1 · decoder", decoder)]),
+        ("TP + DDP · 4 two-way replicas", [("GPU 0 · shard 0", tp), ("GPU 1 · shard 1", tp)]),
     ]
 
 

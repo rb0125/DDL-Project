@@ -14,7 +14,7 @@ from trajectory_schema import MODELS, read_scene
 
 COLORS = {"observed": "#f2f5fb", "truth": "#55e6a5", "ddp": "#75b7ff",
           "pp": "#ffae63", "tp": "#cb9aff"}
-LABELS = {"truth": "Ground truth", "ddp": "DDP", "pp": "DP + PP", "tp": "DP + TP"}
+LABELS = {"truth": "Ground truth", "ddp": "DDP", "pp": "PP + DDP", "tp": "TP + DDP"}
 BACKGROUND = "#101823"
 
 

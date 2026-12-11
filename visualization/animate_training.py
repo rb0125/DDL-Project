@@ -1,4 +1,4 @@
-"""Animate one conceptual training step for DDP, DP + PP and DP + TP."""
+"""Animate one conceptual training step for DDP, PP + DDP and TP + DDP."""
 
 import argparse
 from pathlib import Path
@@ -12,7 +12,7 @@ PHASES = [
     ("Backward pass", "DDP synchronizes gradient buckets during backward. PP stages return activation gradients."),
     ("Synchronize and update", "Finish data-parallel gradient synchronization before the optimizer step."),
 ]
-HEADINGS = ("DDP", "DP + PP", "DP + TP")
+HEADINGS = ("DDP", "PP + DDP", "TP + DDP")
 METHODS = ("ddp", "pp", "tp")
 LAYOUTS = (("Full model",), ("Encoder", "Decoder"), ("Layer shard 0", "Layer shard 1"))
 INPUT_COLORS = ("#78e0cf", "#f8ce81")
