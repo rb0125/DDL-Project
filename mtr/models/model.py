@@ -11,6 +11,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from .context_encoder import build_context_encoder
 from .motion_decoder import build_motion_decoder
+from mtr.utils import tensor_parallel
 
 
 class MotionTransformer(nn.Module):
@@ -52,12 +53,18 @@ class MotionTransformer(nn.Module):
         epoch = checkpoint.get('epoch', -1)
         it = checkpoint.get('it', 0.0)
 
-        self.load_state_dict(checkpoint['model_state'], strict=True)
+        # checkpoints always store the full (un-sharded) weights; slice them under tensor parallelism
+        self.load_state_dict(tensor_parallel.shard_state_dict(self, checkpoint['model_state']), strict=True)
 
         if optimizer is not None:
             logger.info('==> Loading optimizer parameters from checkpoint %s to %s'
                         % (filename, 'CPU' if to_cpu else 'GPU'))
-            optimizer.load_state_dict(checkpoint['optimizer_state'])
+            optim_state = tensor_parallel.optimizer_state_for_this_rank(checkpoint)
+            if optim_state is not None:
+                optimizer.load_state_dict(optim_state)
+            else:
+                logger.info(f'==> No optimizer state saved for tp_size={tensor_parallel.get_tp_world_size()}: '
+                            f'skip loading optimizer state (model weights are loaded)')
 
         if 'version' in checkpoint:
             print('==> Checkpoint trained from version: %s' % checkpoint['version'])
@@ -66,14 +73,18 @@ class MotionTransformer(nn.Module):
 
         return it, epoch
 
-    def load_params_from_file(self, filename, logger, to_cpu=False):
+    def load_params_from_file(self, filename, logger, to_cpu=False, strict=False):
         if not os.path.isfile(filename):
             raise FileNotFoundError
 
         logger.info('==> Loading parameters from checkpoint %s to %s' % (filename, 'CPU' if to_cpu else 'GPU'))
         loc_type = torch.device('cpu') if to_cpu else None
         checkpoint = torch.load(filename, map_location=loc_type)
-        model_state_disk = checkpoint['model_state']
+        model_state_disk = tensor_parallel.shard_state_dict(self, checkpoint['model_state'])
+        if strict:
+            self.load_state_dict(model_state_disk, strict=True)
+            logger.info('==> Strictly loaded %d model entries', len(model_state_disk))
+            return checkpoint.get('it', 0.0), checkpoint.get('epoch', -1)
 
         version = checkpoint.get("version", None)
         if version is not None:

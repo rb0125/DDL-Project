@@ -1,0 +1,71 @@
+{
+  "gpu_count": 8,
+  "node_count": 4,
+  "start_epoch": 0,
+  "target_epochs": 20,
+  "slurm_job_id": "62822749",
+  "batch_size_per_gpu": 10,
+  "nominal_global_batch_size": 80,
+  "warmup_steps": 10,
+  "measured_steps": 24350,
+  "average_optimizer_step_ms": 1934.3988766024584,
+  "training_wall_seconds": 47224.62807820999,
+  "measured_scenarios": 1947200,
+  "training_throughput_scenarios_per_second": 41.33953279119309,
+  "mean_rank_local_training_loss": 249.7796666244364,
+  "gpu_memory_by_rank": [
+    {
+      "global_rank": 0,
+      "hostname": "nid008516",
+      "allocated_bytes": 48606518272,
+      "reserved_bytes": 57529073664
+    },
+    {
+      "global_rank": 2,
+      "hostname": "nid008516",
+      "allocated_bytes": 50009870848,
+      "reserved_bytes": 54251225088
+    },
+    {
+      "global_rank": 4,
+      "hostname": "nid008517",
+      "allocated_bytes": 48795125760,
+      "reserved_bytes": 54622420992
+    },
+    {
+      "global_rank": 6,
+      "hostname": "nid008517",
+      "allocated_bytes": 49754364928,
+      "reserved_bytes": 52829356032
+    },
+    {
+      "global_rank": 8,
+      "hostname": "nid008520",
+      "allocated_bytes": 50275513344,
+      "reserved_bytes": 58036584448
+    },
+    {
+      "global_rank": 10,
+      "hostname": "nid008520",
+      "allocated_bytes": 49727125504,
+      "reserved_bytes": 55329161216
+    },
+    {
+      "global_rank": 12,
+      "hostname": "nid008521",
+      "allocated_bytes": 50112421888,
+      "reserved_bytes": 52525268992
+    },
+    {
+      "global_rank": 14,
+      "hostname": "nid008521",
+      "allocated_bytes": 48718388736,
+      "reserved_bytes": 55037657088
+    }
+  ],
+  "validation_metrics": {},
+  "tensor_parallel_size": 2,
+  "data_parallel_size": 8,
+  "physical_gpu_count": 16,
+  "matmul_tf32": true
+}

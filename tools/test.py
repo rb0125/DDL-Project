@@ -20,7 +20,7 @@ from eval_utils import eval_utils
 from mtr.config import cfg, cfg_from_list, cfg_from_yaml_file, log_config_to_file, experiment_group_path
 from mtr.datasets import build_dataloader
 from mtr.models import model as model_utils
-from mtr.utils import common_utils
+from mtr.utils import common_utils, tensor_parallel
 
 
 def parse_config():
@@ -31,10 +31,15 @@ def parse_config():
     parser.add_argument('--workers', type=int, default=4, help='number of workers for dataloader')
     parser.add_argument('--extra_tag', type=str, default='default', help='extra tag for this experiment')
     parser.add_argument('--ckpt', type=str, default=None, help='checkpoint to start from')
+    parser.add_argument('--strict-ckpt', action='store_true',
+                        help='require a complete checkpoint for single-checkpoint evaluation')
+    parser.add_argument('--predictions-only', action='store_true',
+                        help='write predictions for scoring in a separate Waymo metrics environment')
     parser.add_argument('--launcher', choices=['none', 'pytorch', 'slurm'], default='none')
     parser.add_argument('--tcp_port', type=int, default=18888, help='tcp port for distrbuted training')
     parser.add_argument('--local_rank', type=int, default=0, help='local rank for distributed training')
     parser.add_argument('--fix_random_seed', action='store_true', default=False, help='')
+    parser.add_argument('--tp_size', type=int, default=1, help='tensor parallel size (see train.py)')
     parser.add_argument('--set', dest='set_cfgs', default=None, nargs=argparse.REMAINDER,
                         help='set extra config keys if needed')
 
@@ -46,6 +51,10 @@ def parse_config():
     parser.add_argument('--save_to_file', action='store_true', default=False, help='')
 
     args = parser.parse_args()
+    if args.strict_ckpt and (not args.ckpt or args.eval_all):
+        parser.error('--strict-ckpt requires --ckpt and single-checkpoint evaluation')
+    if args.predictions_only and (not args.ckpt or args.eval_all):
+        parser.error('--predictions-only requires --ckpt and single-checkpoint evaluation')
 
     cfg_from_yaml_file(args.cfg_file, cfg)
     cfg.TAG = Path(args.cfg_file).stem
@@ -62,7 +71,10 @@ def parse_config():
 def eval_single_ckpt(model, test_loader, args, eval_output_dir, logger, epoch_id, dist_test=False):
     # load checkpoint
     if args.ckpt is not None: 
-        it, epoch = model.load_params_from_file(filename=args.ckpt, logger=logger, to_cpu=dist_test)
+        it, epoch = model.load_params_from_file(
+            filename=args.ckpt, logger=logger, to_cpu=dist_test or args.strict_ckpt,
+            strict=args.strict_ckpt,
+        )
     else:
         it, epoch = -1, -1
     model.cuda()
@@ -71,7 +83,8 @@ def eval_single_ckpt(model, test_loader, args, eval_output_dir, logger, epoch_id
     # start evaluation
     eval_utils.eval_one_epoch(
         cfg, model, test_loader, epoch_id, logger, dist_test=dist_test,
-        result_dir=eval_output_dir, save_to_file=args.save_to_file
+        result_dir=eval_output_dir, save_to_file=args.save_to_file,
+        predictions_only=args.predictions_only,
     )
 
 
@@ -146,19 +159,25 @@ def repeat_eval_ckpt(model, test_loader, args, eval_output_dir, logger, ckpt_dir
 def main():
     args, cfg = parse_config()
     if args.launcher == 'none':
+        assert args.tp_size == 1, 'tensor parallelism needs a distributed launcher (--launcher pytorch)'
         dist_test = False
         total_gpus = 1
     else:
         total_gpus, cfg.LOCAL_RANK = getattr(common_utils, 'init_dist_%s' % args.launcher)(
-            args.tcp_port, args.local_rank, backend='nccl'
+            args.tcp_port, int(os.environ.get('LOCAL_RANK', args.local_rank)),
+            backend='gloo' if args.predictions_only and args.tp_size == 1 else 'nccl',
         )
         dist_test = True
+        tensor_parallel.initialize_model_parallel(args.tp_size)
+
+    assert total_gpus % args.tp_size == 0, 'number of gpus should be divisible by tp_size'
+    data_parallel_size = total_gpus // args.tp_size
 
     if args.batch_size is None:
         args.batch_size = cfg.OPTIMIZATION.BATCH_SIZE_PER_GPU
     else:
-        assert args.batch_size % total_gpus == 0, 'Batch size should match the number of gpus'
-        args.batch_size = args.batch_size // total_gpus
+        assert args.batch_size % data_parallel_size == 0, 'Batch size should match the number of data-parallel replicas'
+        args.batch_size = args.batch_size // data_parallel_size
           
     output_dir = cfg.ROOT_DIR / 'output' / cfg.EXP_GROUP_PATH / cfg.TAG / args.extra_tag
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -186,7 +205,7 @@ def main():
     logger.info('CUDA_VISIBLE_DEVICES=%s' % gpu_list)
 
     if dist_test:
-        logger.info('total_batch_size: %d' % (total_gpus * args.batch_size))
+        logger.info('total_batch_size: %d' % (data_parallel_size * args.batch_size))
     for key, val in vars(args).items():
         logger.info('{:16} {}'.format(key, val))
     log_config_to_file(cfg, logger=logger)
@@ -202,6 +221,8 @@ def main():
         dist=dist_test, workers=args.workers, logger=logger, training=False
     )
     model = model_utils.MotionTransformer(config=cfg.MODEL)
+    # shard the transformer layers (no-op for tp_size=1); full checkpoints are sliced on load
+    model = tensor_parallel.apply_tensor_parallel(model, logger=logger)
     with torch.no_grad():
         if args.eval_all:
             repeat_eval_ckpt(model, test_loader, args, eval_output_dir, logger, ckpt_dir, dist_test=dist_test)

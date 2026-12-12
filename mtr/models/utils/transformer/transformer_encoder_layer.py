@@ -15,6 +15,7 @@ from torch import nn, Tensor
 import torch.nn.functional as F
 from .multi_head_attention_local import MultiheadAttentionLocal
 from .multi_head_attention import MultiheadAttention
+from mtr.utils import tensor_parallel
 
 
 def _get_activation_fn(activation):
@@ -56,6 +57,14 @@ class TransformerEncoderLayer(nn.Module):
     def with_pos_embed(self, tensor, pos: Optional[Tensor]):
         return tensor if pos is None else tensor + pos
 
+    def _tp_copy(self, tensor):
+        # Under tensor parallelism q, k and v are all projected per rank. Copying their
+        # common source once lets them share a single backward all-reduce. The residual
+        # path must keep using the original (un-copied) tensor. No-op without TP.
+        if tensor is not None and getattr(self.self_attn, 'tp_inputs_copied', False):
+            return tensor_parallel.copy_to_tp_region(tensor)
+        return tensor
+
     def forward_post(self,
                      src,
                      src_mask: Optional[Tensor] = None,
@@ -65,8 +74,9 @@ class TransformerEncoderLayer(nn.Module):
                      query_batch_cnt=None, 
                      key_batch_cnt=None, 
                      index_pair_batch=None):
-        q = k = self.with_pos_embed(src, pos)
-        src2 = self.self_attn(q, k, value=src, attn_mask=src_mask,
+        src_in = self._tp_copy(src)
+        q = k = self.with_pos_embed(src_in, self._tp_copy(pos))
+        src2 = self.self_attn(q, k, value=src_in, attn_mask=src_mask,
                               key_padding_mask=src_key_padding_mask, 
                               index_pair=index_pair, query_batch_cnt=query_batch_cnt, 
                               key_batch_cnt=key_batch_cnt, index_pair_batch=index_pair_batch)[0] 
@@ -86,8 +96,8 @@ class TransformerEncoderLayer(nn.Module):
                     key_batch_cnt=None, 
                     index_pair_batch=None):
         src2 = self.norm1(src)
-        q = k = self.with_pos_embed(src2, pos)
-        src2 = self.self_attn(q, k, value=src, attn_mask=src_mask,
+        q = k = self.with_pos_embed(self._tp_copy(src2), self._tp_copy(pos))
+        src2 = self.self_attn(q, k, value=self._tp_copy(src), attn_mask=src_mask,
                               key_padding_mask=src_key_padding_mask, 
                               index_pair=index_pair, query_batch_cnt=query_batch_cnt, 
                               key_batch_cnt=key_batch_cnt, index_pair_batch=index_pair_batch)[0] 

@@ -19,6 +19,7 @@ from torch.nn import functional as F
 import torch.nn as nn
 
 from mtr.ops import attention
+from mtr.utils import tensor_parallel
 
 
 class MultiheadAttentionLocal(nn.Module):
@@ -88,6 +89,10 @@ class MultiheadAttentionLocal(nn.Module):
     def _proj_qkv(self, t, start, end):
         _w = self.in_proj_weight[start:end, :]
         _b = self.in_proj_bias[start:end]
+        # identity in forward; if this module was sharded for tensor parallelism the
+        # backward all-reduces the input grad over the TP group
+        if getattr(self, 'tensor_parallel', False) and not getattr(self, 'tp_inputs_copied', False):
+            t = tensor_parallel.copy_to_tp_region(t)
         t = F.linear(t, _w, _b)
         return t
 
@@ -151,7 +156,10 @@ class MultiheadAttentionLocal(nn.Module):
             - attn_output_weights: :math:`(N, L, H)` where N is the total query tokens length (equals to ``query''),
                 L is max_key_num for computing attention, H is head_num for computing attention.
         """
-        total_query_len, embed_dim = query.size()
+        total_query_len = query.size(0)
+        # use the module's embed_dim (== query.size(1) without TP); under tensor
+        # parallelism it is the local (per-rank) dim of the q/k/v projections
+        embed_dim = self.embed_dim
         max_memory_len = index_pair.shape[1]
         
         if vdim is None:
@@ -223,6 +231,6 @@ class MultiheadAttentionLocal(nn.Module):
         attn_output = attn_output.view(total_query_len, vdim)
         
         if self.out_proj is not None:
-            attn_output = F.linear(attn_output, self.out_proj.weight, self.out_proj.bias)
+            attn_output = self.out_proj(attn_output)  # nn.Linear, or RowParallelLinear under TP
 
         return attn_output, attn_output_weights.sum(dim=-1) / self.num_heads

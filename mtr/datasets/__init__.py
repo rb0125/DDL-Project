@@ -7,7 +7,7 @@
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
-from mtr.utils import common_utils
+from mtr.utils import common_utils, tensor_parallel
 
 from .waymo.waymo_dataset import WaymoDataset
 
@@ -43,8 +43,9 @@ def build_dataloader(dataset_cfg, batch_size, dist, workers=4,
 
     if dist:
         if dp_rank is None:
-            # Preserve the existing default: sample across the whole job.
-            rank, world_size = common_utils.get_dist_info()
+            # Default to the data-parallel coordinates: the whole job without tensor
+            # parallelism; with TP, all ranks of a TP group share indices.
+            rank, world_size = tensor_parallel.get_dp_rank(), tensor_parallel.get_dp_world_size()
         else:
             # Model-parallel peers can share DP coordinates and sample the same indices.
             rank, world_size = dp_rank, dp_world_size
